@@ -111,6 +111,9 @@ footer{margin-top:18px;text-align:center;color:var(--muted);font-size:12px;line-
 .opt.right{background:#1f4d40;border-color:var(--ok)}
 .opt.wrong{background:#4d2326;border-color:var(--bad)}
 .fact{color:var(--muted);font-size:14px;text-align:center;margin-top:12px;line-height:1.5;min-height:20px}
+.gq.eq{font-size:18px;font-weight:650;text-align:left;font-variant-numeric:tabular-nums}
+.why{color:var(--muted);font-size:14px;margin-top:12px;line-height:1.55;background:var(--card);border-radius:12px;padding:0}
+.why:not(:empty){padding:12px 14px}
 
 /* reaction */
 .pad{height:min(340px,52vh);border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;transition:background .05s}
@@ -397,7 +400,6 @@ const COUNTRIES = COUNTRY_DATA.split(';').map(s=>s.trim()).filter(Boolean).map(s
   return {code,name,cap,cont:cont.replace('*',''),trans:cont.includes('*'),pop:+pop,area:+area,lat:+lat,note:note||'',flag:flagOf(code)};
 });
 const CONT_NAMES = {EU:'Europe',AS:'Asia',AF:'Africa',NA:'North America',SA:'South America',OC:'Oceania'};
-const PRIMES = [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97];
 
 /* =========================================================
    UTILITIES
@@ -448,7 +450,7 @@ function persist(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
 const GAMES = [
   {id:'word',    name:'Word',       icon:'🔤', color:'#2bb38a', desc:'Find the 5-letter word in 6 tries', play:playWord},
   {id:'groups',  name:'Groups',     icon:'🧩', color:'#c39bff', desc:'Sort 16 words into 4 hidden groups', play:playGroups},
-  {id:'seq',     name:'Sequence',   icon:'🔢', color:'#56ccf2', desc:'Crack 3 number patterns', play:playSeq},
+  {id:'eng',     name:'Eng Math',   icon:'📐', color:'#56ccf2', desc:'6 problems: calculus to thermo', play:playEng, legacy:'seq'},
   {id:'anagram', name:'Anagram',    icon:'🔀', color:'#f2c94c', desc:'Unscramble 5 words — no clock', play:playAnagram},
   {id:'geo',     name:'Geography',  icon:'🌍', color:'#6fcf97', desc:'Capitals, flags, sizes — 8 questions', play:playGeo},
   {id:'react',   name:'Reaction',   icon:'⚡', color:'#ff8a5c', desc:'Tap on green, freeze on red', play:playReact},
@@ -458,7 +460,8 @@ const GAMES = [
 let cleanupFn = null, view = 'hub', hubKey = null;
 function clearScreen(){ if (cleanupFn){ try{cleanupFn();}catch(e){} cleanupFn=null; } app.innerHTML=''; window.scrollTo(0,0); }
 
-function isComplete(k){ const d=db.days[k]; return !!d && GAMES.every(g=>d[g.id]); }
+// A day counts as complete if every current game was played (days finished before a game was swapped in count via its legacy id).
+function isComplete(k){ const d=db.days[k]; return !!d && GAMES.every(g=>d[g.id] || (g.legacy && d[g.legacy])); }
 function calcStreak(){ const d=new Date(); if (!isComplete(dateKey(d))) d.setDate(d.getDate()-1); let n=0; while (isComplete(dateKey(d))){ n++; d.setDate(d.getDate()-1); } return n; }
 
 function showHub(){
@@ -649,80 +652,203 @@ function playGroups(body, ctx){
 }
 
 /* =========================================================
-   GAME 3 — SEQUENCE
+   GAME 3 — ENG MATH (2nd-year mechanical engineering)
    ========================================================= */
-function seqMk(f,n,rule){ const t=[]; for (let i=0;i<n;i++) t.push(f(i)); return {shown:t.slice(0,n-1), answer:t[n-1], rule}; }
-function seqRec(init,step,n,rule){ const s=init.slice(); while (s.length<n) s.push(step(s,s.length)); return {shown:s.slice(0,n-1), answer:s[n-1], rule}; }
-const SEQ = {
-  easy: [
-    r=>{ const a=r.int(2,30), d=r.int(3,13); return seqMk(i=>a+i*d,6,`Add ${d} each time.`); },
-    r=>{ const d=r.int(3,9), a=r.int(6*d,6*d+40); return seqMk(i=>a-i*d,6,`Subtract ${d} each time.`); },
-    r=>{ const m=r.pick([2,3]), a=r.int(1,m===2?7:4); return seqMk(i=>a*m**i,6,`Multiply by ${m} each time.`); },
-    r=>{ const k=r.int(1,7); return seqMk(i=>(i+k)**2,6,`Square numbers: ${k}², ${k+1}², ${k+2}², …`); },
-    r=>{ const b=r.int(1,6), a=b*32; return seqMk(i=>a/2**i,6,'Halve each time.'); },
-    r=>{ const k=r.int(3,8); return seqMk(i=>(k+5-i)**2,6,`Square numbers counting down: ${k+5}², ${k+4}², …`); },
-    r=>{ const k=r.int(1,6); return seqMk(i=>(i+k)*(i+k+1)/2,6,'Triangular numbers — the gap grows by 1 each time.'); },
-  ],
-  medium: [
-    r=>{ const a=r.int(1,20), d=r.int(1,5), c=r.int(2,4); return seqMk(i=>a+d*i+c*i*(i-1)/2,6,`The gap grows by ${c} each step (+${d}, +${d+c}, +${d+2*c}, …).`); },
-    r=>{ const a=r.int(1,6), b=r.int(a,a+6); return seqRec([a,b],s=>s[s.length-1]+s[s.length-2],7,'Each number is the sum of the two before it.'); },
-    r=>{ const a=r.int(1,6), p=r.int(2,6), m=r.pick([2,3]); return seqRec([a],(s,i)=>i%2 ? s[i-1]+p : s[i-1]*m,7,`Alternate: add ${p}, then multiply by ${m}.`); },
-    r=>{ const a=r.int(2,9), k=r.pick([1,-1]); return seqRec([a],(s,i)=>s[i-1]*2+k,6,`Double it, then ${k>0?'add':'subtract'} 1.`); },
-    r=>{ const a1=r.int(1,15), d1=r.int(2,6), a2=r.int(25,60), d2=r.int(2,5); return seqMk(i=>i%2 ? a2-((i-1)/2)*d2 : a1+(i/2)*d1,8,`Two sequences take turns: one adds ${d1}, the other subtracts ${d2}.`); },
-    r=>{ const k=r.int(2,7), c=r.pick([-1,1,2,3]), s=c>0?'+':'−', m=Math.abs(c); return seqMk(i=>(i+k)**2+c,6,`Square numbers ${c>0?'plus':'minus'} ${m}: ${k}²${s}${m}, ${k+1}²${s}${m}, …`); },
-    r=>{ const p=r.int(5,12), m=r.int(2,p-2), a=r.int(5,30); return seqRec([a],(s,i)=>i%2 ? s[i-1]+p : s[i-1]-m,7,`Alternate: add ${p}, then subtract ${m}.`); },
-    r=>{ const a=r.int(1,4); return seqRec([a],(s,i)=>s[i-1]*3-1,6,'Triple it, then subtract 1.'); },
-    r=>{ const m=r.pick([4,5]), a=r.int(1,3); return seqMk(i=>a*m**i,6,`Multiply by ${m} each time.`); },
-  ],
-  hard: [
-    r=>{ const k=r.int(1,4); return seqMk(i=>(i+k)**3,6,`Cube numbers: ${k}³, ${k+1}³, ${k+2}³, …`); },
-    r=>{ const k=r.int(0,12); return seqMk(i=>PRIMES[k+i],6,'Prime numbers in order.'); },
-    r=>{ const a=r.int(1,15), d=r.int(1,4); return seqMk(i=>a+d*(2**i-1),6,`The gap doubles each time (+${d}, +${2*d}, +${4*d}, …).`); },
-    r=>{ const a=r.int(1,3); return seqRec([a],(s,i)=>s[i-1]*(i+1),6,'Multiply by 2, then 3, then 4, then 5, …'); },
-    r=>{ const a=r.int(0,2), b=r.int(1,3), c=r.int(2,4); return seqRec([a,b,c],s=>s[s.length-1]+s[s.length-2]+s[s.length-3],7,'Each number is the sum of the three before it.'); },
-    r=>{ const k=r.int(1,5); return seqMk(i=>(i+k)*(i+k+1),6,`n × (n+1): ${k}×${k+1}, ${k+1}×${k+2}, …`); },
-    r=>{ const b=r.int(2,3); return seqRec([1,b],s=>2*s[s.length-1]+s[s.length-2],6,'Each number is twice the previous one, plus the one before that.'); },
-    r=>{ const a=r.int(1,2), b=r.int(2,3); return seqRec([a,b],s=>s[s.length-1]*s[s.length-2],6,'Each number is the product of the two before it.'); },
-    r=>{ const k=r.int(0,3); return seqMk(i=>PRIMES[k+i]**2,6,'Squares of the prime numbers.'); },
-    r=>{ const k=r.int(2,4); return seqMk(i=>(i+k)**3-(i+k),6,`n³ − n: ${k}³−${k}, ${k+1}³−${k+1}, …`); },
-    r=>{ const a=r.int(10,49), ds=n=>String(n).split('').reduce((x,y)=>x+Number(y),0); return seqRec([a],(s,i)=>s[i-1]+ds(s[i-1]),6,'Add the sum of its digits each time (e.g. 23 → 23 + 2 + 3 = 28).'); },
-    r=>{ const k=r.int(1,4); return seqMk(i=>2**(i+k)-1,6,'One less than the powers of 2.'); },
-  ],
+const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sup = n => String(n).split('').map(c => c==='-' ? '⁻' : SUPS[+c]).join('');
+const pw = (v,n) => n===0 ? '' : n===1 ? v : v+sup(n);
+const co = (c,s) => c===1 ? s : c+s;
+const et = k => k===1 ? '−t' : `−${k}t`;
+const nf = x => {
+  if (Number.isInteger(x)) return (x<0?'−':'') + Math.abs(x).toLocaleString('en-US');
+  const s = +x.toFixed(Math.abs(x)<1 ? 3 : 2);
+  return (s<0?'−':'') + Math.abs(s).toLocaleString('en-US',{maximumFractionDigits:3});
 };
-function playSeq(body, ctx){
-  const r=ctx.rng, levels=['easy','medium','hard'];
-  const puzzles = levels.map(l=>r.pick(SEQ[l])(r));
-  let i=0, pts=0; const marks=[];
-  const box = el('div');
-  body.append(el('p',{class:'help'},'What comes next? Three patterns: easy, medium, hard. Two tries each — 2 points first try, 1 point second.'), box);
+const es = x => String(+x.toPrecision(3));
+const gcd = (a,b) => b ? gcd(b, a%b) : Math.abs(a);
+const frac = (a,b) => { const g=gcd(a,b); return b/g===1 ? String(a/g) : `${a/g}/${b/g}`; };
+const pct = x => nf(Math.round(x*1000)/10) + '%';
+const fmtW = P => P>=1e6 ? nf(P/1e6)+' MW' : P>=1000 ? nf(P/1000)+' kW' : nf(P)+' W';
+const TRIPLES = [[3,4,5],[5,12,13],[8,15,17],[6,8,10],[7,24,25],[9,12,15]];
+
+const SCALE_Q = [
+  ['A solid shaft carries the same torque, but its diameter is doubled. The max shear stress becomes…','×1/8','τ = Tc/J = 16T/(πd³), so τ ∝ 1/d³ → (½)³ = 1/8.'],
+  ['A rectangular beam’s depth is doubled (width unchanged). Its second moment of area I becomes…','×8','I = bh³/12, so I ∝ h³ → 2³ = 8.'],
+  ['A cantilever with an end load is made twice as long. The tip deflection becomes…','×8','δ = PL³/(3EI), so δ ∝ L³ → 2³ = 8.'],
+  ['A rectangular beam’s width is doubled (depth unchanged), same bending moment. The max bending stress becomes…','×1/2','σ = Mc/I with I = bh³/12, so σ ∝ 1/b → ½.'],
+  ['A pinned–pinned column is made twice as long. Its Euler buckling load becomes…','×1/4','P_cr = π²EI/L², so P_cr ∝ 1/L² → ¼.'],
+  ['A round rod in tension gets twice the diameter, same load. Its elongation becomes…','×1/4','δ = PL/(AE) and A ∝ d², so δ ∝ 1/d² → ¼.'],
+  ['A solid shaft’s diameter is doubled. Its torsional stiffness T/θ becomes…','×16','T/θ = GJ/L with J = πd⁴/32, so stiffness ∝ d⁴ → 16.'],
+  ['A simply supported beam with a uniform load (same load per metre) is made twice as long. The max deflection becomes…','×16','δ = 5wL⁴/(384EI), so δ ∝ L⁴ → 2⁴ = 16.'],
+  ['A simply supported beam with a uniform load (same load per metre) is made twice as long. The max bending moment becomes…','×4','M_max = wL²/8, so M ∝ L² → 4.'],
+  ['A mass–spring system’s mass is quadrupled (same spring). Its natural frequency becomes…','×1/2','ωn = √(k/m), so ×4 mass → ×½ frequency.'],
+];
+const SCALES = ['×1/16','×1/8','×1/4','×1/2','×2','×4','×8','×16'];
+
+const ENG = [
+  { topic:'Calculus', gens:[
+    r=>{ const a=r.int(2,5); return {q:`d/dx [ e^(${a}x²) ] = ?`, ans:`${2*a}x·e^(${a}x²)`, ds:[`e^(${a}x²)`,`${a}x·e^(${a}x²)`,`${2*a}·e^(${a}x²)`],
+      why:`Chain rule: multiply by the derivative of the exponent, (${a}x²)′ = ${2*a}x.`}; },
+    r=>{ const n=r.int(2,4); return {q:`d/dx [ x${sup(n)}·sin x ] = ?`, ans:`${n}${pw('x',n-1)}·sin x + x${sup(n)}·cos x`,
+      ds:[`${n}${pw('x',n-1)}·cos x`,`${n}${pw('x',n-1)}·sin x − x${sup(n)}·cos x`,`x${sup(n)}·cos x`],
+      why:`Product rule: (uv)′ = u′v + uv′ with u = x${sup(n)} and v = sin x.`}; },
+    r=>{ const a=r.int(2,9), n=r.int(2,5); return {q:`d/dx [ ln(${a}x${sup(n)}) ] = ?`, ans:`${n}/x`, ds:[`1/(${a}x${sup(n)})`,`${a*n}/x`,`${n}/(${a}x)`],
+      why:`ln(${a}x${sup(n)}) = ln ${a} + ${n}·ln x. The constant ln ${a} differentiates to 0, leaving ${n}/x.`}; },
+    r=>{ const k=r.int(2,4), a=r.pick([3,6,9]), c=a/3, ans=c*k**3; return {q:`∫ ${a}x² dx  from 0 to ${k}  = ?`, ans:nf(ans), ds:[nf(a*k**3),nf(a*k**2),nf(a*k**3/2)],
+      why:`Antiderivative: ${co(c,'x³')}. Evaluate: ${c===1?'':c+'·'}${k}³ − 0 = ${nf(ans)}.`}; },
+    r=>{ const a=r.int(2,9); return {q:`∫ ${a}·sin x dx  from 0 to π  = ?`, ans:nf(2*a), ds:['0',nf(a),nf(-2*a)],
+      why:`[−${a}·cos x] from 0 to π = −${a}(−1) − (−${a}·1) = ${2*a}.`}; },
+    r=>{ const a=r.int(2,6), m=r.int(2,4), n=r.int(2,4); return {q:`f(x, y) = ${a}x${sup(m)}y${sup(n)}.   ∂f/∂y = ?`, ans:`${a*n}x${sup(m)}${pw('y',n-1)}`,
+      ds:[`${a*m}${pw('x',m-1)}y${sup(n)}`,`${a}x${sup(m)}${pw('y',n-1)}`,`${a*m*n}${pw('x',m-1)}${pw('y',n-1)}`],
+      why:`Hold x constant: ∂/∂y of y${sup(n)} is ${co(n,pw('y',n-1))}, so ${a}·${n} = ${a*n}.`}; },
+    r=>{ const a=r.int(2,9); let b=r.int(2,9); if (b===a) b=a===9?2:a+1; return {q:`lim (x → 0)  sin(${a}x) / (${b}x)  = ?`, ans:frac(a,b), ds:['1','0',frac(b,a)],
+      why:`For small x, sin(${a}x) ≈ ${a}x, so the ratio → ${a}x / ${b}x = ${frac(a,b)}.`}; },
+    r=>{ const a=r.int(2,5); return {q:`∫ x·e^(${a}x) dx = ?`, ans:`(x/${a} − 1/${a*a})·e^(${a}x) + C`, ds:[`(x/${a} + 1/${a*a})·e^(${a}x) + C`,`(x²/2)·e^(${a}x) + C`,`(x − 1)·e^(${a}x) + C`],
+      why:`By parts with u = x, dv = e^(${a}x)dx: (x/${a})e^(${a}x) − ∫(1/${a})e^(${a}x)dx = (x/${a} − 1/${a*a})e^(${a}x) + C.`}; },
+  ]},
+  { topic:'Linear algebra & ODEs', gens:[
+    r=>{ const [a,b,c,d]=[0,0,0,0].map(()=>r.int(-4,9)); const det=a*d-b*c; return {q:`A = [${a} ${b}; ${c} ${d}].   det(A) = ?`, ans:nf(det), ds:[nf(a*d+b*c),nf(b*c-a*d),nf(a*c-b*d)],
+      why:`det = ad − bc = (${a})(${d}) − (${b})(${c}) = ${nf(det)}.`}; },
+    r=>{ const d1=r.int(1,5)*r.pick([1,-1]), d2=r.int(1,4), d3=r.int(1,5)*r.pick([1,-1]), u=[r.int(-5,9),r.int(-5,9),r.int(-5,9)], det=d1*d2*d3;
+      return {q:`A = [${d1} ${u[0]} ${u[1]}; 0 ${d2} ${u[2]}; 0 0 ${d3}].   det(A) = ?`, ans:nf(det), ds:[nf(d1+d2+d3),nf(-det),nf(det+u[0]*u[2])],
+      why:`Triangular matrix → det is the product of the diagonal: (${d1})(${d2})(${d3}) = ${nf(det)}. The entries above the diagonal don’t matter.`}; },
+    r=>{ const a=r.int(2,9), b=r.int(1,a-1); return {q:`Eigenvalues of A = [${a} ${b}; ${b} ${a}] ?`, ans:`${a+b} and ${a-b}`, ds:[`${a} and ${b}`,`${a*a-b*b} and 0`,`${2*a} and ${2*b}`],
+      why:`For [a b; b a] the eigenvectors are (1, 1) and (1, −1), so λ = a ± b = ${a+b}, ${a-b}. Check: sum = trace = ${2*a}, product = det = ${a*a-b*b}.`}; },
+    r=>{ const u=[0,0,0].map(()=>r.int(-3,6)), v=[0,0,0].map(()=>r.int(-3,6)), dot=u[0]*v[0]+u[1]*v[1]+u[2]*v[2];
+      return {q:`u = (${u.join(', ')}),  v = (${v.join(', ')}).   u · v = ?`, ans:nf(dot), ds:[nf(u[0]*v[0]-u[1]*v[1]+u[2]*v[2]),nf(-dot),nf(u[0]*v[1]+u[1]*v[2]+u[2]*v[0])],
+      why:`u·v = (${u[0]})(${v[0]}) + (${u[1]})(${v[1]}) + (${u[2]})(${v[2]}) = ${nf(dot)}.`}; },
+    r=>{ const r1=r.int(1,5); let r2=r.int(1,6); if (r2===r1) r2=r1+1; const p=r1+r2, q=r1*r2;
+      return {q:`General solution of  y″ + ${co(p,'y′')} + ${co(q,'y')} = 0 ?`, ans:`C₁e^(${et(r1)}) + C₂e^(${et(r2)})`,
+      ds:[`C₁e^(${r1===1?'t':r1+'t'}) + C₂e^(${r2===1?'t':r2+'t'})`,`C₁e^(${et(p)}) + C₂e^(${et(q)})`,`(C₁ + C₂t)·e^(${et(r1)})`],
+      why:`Characteristic equation r² + ${p}r + ${q} = 0 → (r + ${r1})(r + ${r2}) = 0 → r = −${r1}, −${r2}. Two distinct real roots → two decaying exponentials.`}; },
+    r=>{ const a=r.int(1,6); return {q:`General solution of  y″ + ${2*a}y′ + ${co(a*a,'y')} = 0 ?`, ans:`(C₁ + C₂t)·e^(${et(a)})`,
+      ds:[`C₁cos(${a===1?'':a}t) + C₂sin(${a===1?'':a}t)`,`C₁e^(${et(2*a)}) + C₂e^(${et(a*a)})`,`C₁e^(${a===1?'t':a+'t'}) + C₂e^(${et(a)})`],
+      why:`r² + ${2*a}r + ${a*a} = (r + ${a})² → repeated root r = −${a}, so the second solution picks up a factor t.`}; },
+    r=>{ const k=r.pick([0.05,0.1,0.2,0.25,0.5]), t=Math.log(2)/k; return {q:`y′ = −${k}·y  (t in seconds). How long until y halves?`, ans:`${nf(t)} s`,
+      ds:[`${nf(k*Math.log(2))} s`,`${nf(1/(2*k))} s`,`${nf(2/k)} s`],
+      why:`y = y₀e^(−${k}t). Setting e^(−${k}t) = ½ gives t = ln 2 / ${k} ≈ 0.693 / ${k} = ${nf(t)} s.`}; },
+    r=>{ const [a,b,c]=r.pick(TRIPLES), s=r.pick([1,1,2,3]); return {q:`|${a*s} + ${b*s}i| = ?`, ans:nf(c*s), ds:[nf((a+b)*s),nf((a*a+b*b)*s*s),nf((b-a)*s)],
+      why:`|z| = √(${a*s}² + ${b*s}²) = √${(a*a+b*b)*s*s} = ${c*s}.`}; },
+  ]},
+  { topic:'Statics', gens:[
+    r=>{ const [a,b,c]=r.pick(TRIPLES), s=r.pick([1,2,5,10]); return {q:`Two forces act at a point, 90° apart: ${a*s} N and ${b*s} N. Magnitude of the resultant?`, ans:`${c*s} N`,
+      ds:[`${(a+b)*s} N`,`${(b-a)*s} N`,`${nf((a*a+b*b)*s*s)} N`], why:`Perpendicular → Pythagoras: √(${a*s}² + ${b*s}²) = ${c*s} N.`}; },
+    r=>{ const L=r.pick([4,5,6,8,10]), a=r.int(1,L-1), P=L*r.int(2,9), RA=P*(L-a)/L, RB=P*a/L;
+      return {q:`Simply supported beam, span ${L} m. A ${P} kN point load sits ${a} m from the left support A. Reaction at A?`, ans:`${nf(RA)} kN`,
+      ds:[`${nf(RB)} kN`,`${nf(P/2)} kN`,`${P} kN`], why:`Moments about B: R_A·${L} = ${P}·${L-a} → R_A = ${nf(RA)} kN. (R_B = ${nf(RB)} kN; together they carry the ${P} kN.)`}; },
+    r=>{ const F=r.pick([20,40,50,60,80,100,120]), d=r.pick([0.2,0.25,0.3,0.4,0.5]), M=F*d/2;
+      return {q:`A ${F} N force pulls on a wrench ${d} m from the bolt, at 30° to the handle. Moment about the bolt?`, ans:`${nf(M)} N·m`,
+      ds:[`${nf(F*d)} N·m`,`${nf(F*d*Math.sqrt(3)/2)} N·m`,`${nf(F/d)} N·m`], why:`Only the perpendicular component turns the bolt: M = F·d·sin 30° = ${F}·${d}·0.5 = ${nf(M)} N·m.`}; },
+    r=>{ const m=r.pick([5,10,20,25,40,50]), mu=r.pick([0.2,0.25,0.3,0.4,0.5]), F=mu*m*10;
+      return {q:`A ${m} kg crate rests on a level floor, μs = ${mu}, g = 10 m/s². Horizontal force needed to start it sliding?`, ans:`${nf(F)} N`,
+      ds:[`${nf(mu*m)} N`,`${nf(m*10)} N`,`${nf(F/2)} N`], why:`F = μs·N = μs·m·g = ${mu}·${m}·10 = ${nf(F)} N.`}; },
+    r=>{ const h=r.pick([3,6,9,12,15,18]), b=r.pick([4,6,8,10]); return {q:`Triangular plate, base ${b} cm, height ${h} cm. How far above the base is its centroid?`, ans:`${nf(h/3)} cm`,
+      ds:[`${nf(h/2)} cm`,`${nf(2*h/3)} cm`,`${nf(b/3)} cm`], why:`A triangle’s centroid sits h/3 above the base: ${h}/3 = ${nf(h/3)} cm. The base width doesn’t matter.`}; },
+    r=>{ const W=r.pick([100,200,300,400,600]), a=r.pick([30,45,60]), T=W/(2*Math.sin(a*Math.PI/180));
+      return {q:`A ${W} N sign hangs from two identical cables, each at ${a}° above the horizontal. Tension in each cable?`, ans:`${nf(T)} N`,
+      ds:[`${nf(W/2)} N`,`${nf(W/(2*Math.cos(a*Math.PI/180)))} N`,`${nf(W)} N`], why:`Vertical equilibrium: 2T·sin ${a}° = ${W} → T = ${W} / (2·${nf(Math.sin(a*Math.PI/180))}) = ${nf(T)} N.`}; },
+  ]},
+  { topic:'Mechanics of materials', gens:[
+    r=>{ const s=r.pick([50,80,100,120,150,200,250]), A=r.pick([100,200,250,400,500]), F=s*A/1000;
+      return {q:`A bar with cross-section ${A} mm² carries an axial load of ${nf(F)} kN. Normal stress?`, ans:`${s} MPa`,
+      ds:[`${s} kPa`,`${s} GPa`,`${2*s} MPa`], why:`σ = F/A = ${nf(F*1000)} N / ${A} mm² = ${s} N/mm² = ${s} MPa. (Handy: 1 N/mm² = 1 MPa.)`}; },
+    r=>{ let P,L,A,d; for (let t=0;t<200;t++){ P=r.pick([20,40,50,80,100]); L=r.pick([1,2,3,4]); A=r.pick([100,200,250,400,500,1000]); d=5*P*L/A; if (d>=0.2 && d<=10 && Number.isInteger(Math.round(d*1e6)/1e4)) break; }
+      return {q:`Steel rod (E = 200 GPa): length ${L} m, area ${A} mm², axial load ${P} kN. Elongation?`, ans:`${nf(d)} mm`,
+      ds:[`${nf(d*10)} mm`,`${nf(d/10)} mm`,`${nf(d*2)} mm`], why:`δ = PL/(AE) = (${P}×10³ N)(${L}×10³ mm) / (${A} mm² × 200 000 N/mm²) = ${nf(d)} mm.`}; },
+    r=>{ const eps=r.pick([0.0005,0.001,0.0015,0.002]), s=200000*eps; return {q:`Steel (E = 200 GPa) is strained to ε = ${eps}, still elastic. Stress?`, ans:`${nf(s)} MPa`,
+      ds:[`${nf(s)} GPa`,`${nf(s/10)} MPa`,`${nf(s*10)} MPa`], why:`σ = Eε = 200 000 MPa × ${eps} = ${nf(s)} MPa.`}; },
+    r=>{ const dT=r.pick([25,50,75,100]), s=200000*12e-6*dT; return {q:`A steel bar is fully restrained at both ends and heated by ${dT} °C. E = 200 GPa, α = 12×10⁻⁶ /°C. Thermal stress?`, ans:`${nf(s)} MPa`,
+      ds:[`${nf(s/10)} MPa`,`${nf(s*10)} MPa`,`0 MPa`], why:`Free expansion is blocked: σ = EαΔT = 200 000 × 12×10⁻⁶ × ${dT} = ${nf(s)} MPa (compressive).`}; },
+    r=>{ const L=r.pick([1,2,2.5,4,5]), eps=r.pick([0.0002,0.0005,0.001,0.002]), d=eps*L*1000; return {q:`A ${L} m bar stretches by ${nf(d)} mm. Normal strain?`, ans:es(eps),
+      ds:[es(eps*10),es(eps*1000),es(eps/10)], why:`ε = δ/L = ${nf(d)} mm / ${nf(L*1000)} mm = ${es(eps)} (= ${nf(eps*1e6)} µε). Keep both lengths in the same unit.`}; },
+    r=>{ const [q,ans,why]=r.pick(SCALE_Q), i=SCALES.indexOf(ans);
+      const near=SCALES.filter(s=>s!==ans).sort((x,y)=>Math.abs(SCALES.indexOf(x)-i)-Math.abs(SCALES.indexOf(y)-i)).slice(0,3);
+      return {q, ans, ds:near, why}; },
+    r=>{ const sy=r.pick([250,300,350,400]), fs=r.pick([1.5,2,2.5]), A=r.pick([100,200,400,500]), Pmax=sy/fs*A/1000;
+      return {q:`A steel bar (yield strength ${sy} MPa, area ${A} mm²) must have a factor of safety of ${fs}. Max allowable axial load?`, ans:`${nf(Pmax)} kN`,
+      ds:[`${nf(sy*A/1000)} kN`,`${nf(sy*fs*A/1000)} kN`,`${nf(Pmax*1000)} kN`], why:`σ_allow = ${sy}/${fs} = ${nf(sy/fs)} MPa. P = σA = ${nf(sy/fs)} N/mm² × ${A} mm² = ${nf(Pmax)} kN.`}; },
+  ]},
+  { topic:'Dynamics & vibrations', gens:[
+    r=>{ const m=r.pick([1,2,4,5,10]), w=r.int(2,20), k=m*w*w; return {q:`Mass–spring system: m = ${m} kg, k = ${nf(k)} N/m. Natural frequency ωn?`, ans:`${w} rad/s`,
+      ds:[`${nf(k/m)} rad/s`,`${nf(w/(2*Math.PI))} rad/s`,`${nf(2*w)} rad/s`], why:`ωn = √(k/m) = √(${nf(k)}/${m}) = √${nf(k/m)} = ${w} rad/s (that’s ${nf(w/(2*Math.PI))} Hz).`}; },
+    r=>{ const m=r.pick([1,2,4,5]), n=r.int(2,10), z=r.pick([0.1,0.25,0.5,1,2,3]), k=m*n*n, c=2*z*m*n;
+      const reg = z<1 ? 'Underdamped' : z===1 ? 'Critically damped' : 'Overdamped';
+      return {q:`m = ${m} kg, k = ${nf(k)} N/m, c = ${nf(c)} N·s/m. The free response is…`, ans:reg, ds:['Underdamped','Critically damped','Overdamped','Undamped'].filter(x=>x!==reg),
+      why:`ζ = c / (2√(mk)) = ${nf(c)} / (2·√${nf(m*k)}) = ${nf(c)} / ${nf(2*m*n)} = ${z}. ζ < 1 underdamped, ζ = 1 critical, ζ > 1 overdamped.`}; },
+    r=>{ let v,a,s; for (let t=0;t<100;t++){ v=r.pick([10,12,15,20,24,25,30]); a=r.pick([2,3,4,5,6,8]); s=v*v/(2*a); if (Number.isInteger(s*2)) break; }
+      return {q:`A car at ${v} m/s brakes at a constant ${a} m/s². Stopping distance?`, ans:`${nf(s)} m`,
+      ds:[`${nf(v*v/a)} m`,`${nf(v/a)} m`,`${nf(s/2)} m`], why:`v² = v₀² − 2as → 0 = ${v}² − 2·${a}·s → s = ${v*v}/${2*a} = ${nf(s)} m.`}; },
+    r=>{ const v=r.pick([5,10,15,20,25,30]), h=v*v/20; return {q:`A ball is thrown straight up at ${v} m/s (g = 10 m/s²). Maximum height?`, ans:`${nf(h)} m`,
+      ds:[`${nf(2*h)} m`,`${nf(v/10)} m`,`${nf(h/2)} m`], why:`At the top v = 0: h = v₀²/(2g) = ${v*v}/20 = ${nf(h)} m.`}; },
+    r=>{ const m=r.pick([2,4,8,10]), rr=r.pick([0.1,0.2,0.5]), w=r.pick([10,20,50,100]), I=0.5*m*rr*rr, KE=0.5*I*w*w;
+      return {q:`A solid disc (m = ${m} kg, r = ${rr} m) spins at ${w} rad/s. Kinetic energy?`, ans:`${nf(KE)} J`,
+      ds:[`${nf(2*KE)} J`,`${nf(I*w)} J`,`${nf(KE/2)} J`], why:`I = ½mr² = ${nf(I)} kg·m², KE = ½Iω² = ½·${nf(I)}·${w}² = ${nf(KE)} J.`}; },
+    r=>{ const k=r.pick([200,400,500,800,1000,2000]), x=r.pick([2,5,10,20]), E=0.5*k*(x/100)**2;
+      return {q:`A spring (k = ${k} N/m) is compressed ${x} cm. Stored energy?`, ans:`${nf(E)} J`,
+      ds:[`${nf(0.5*k*x*x)} J`,`${nf(0.5*k*x/100)} J`,`${nf(k*(x/100)**2)} J`], why:`E = ½kx² with x in metres: ½·${k}·(${x/100})² = ${nf(E)} J. Plugging in centimetres would be off by 10 000×.`}; },
+    r=>{ const L=r.pick([0.25,1,2.25,4,9]), T=2*Math.sqrt(L); return {q:`Simple pendulum of length ${L} m. Take g = π² m/s² (≈ 9.87). Period?`, ans:`${nf(T)} s`,
+      ds:[`${nf(Math.sqrt(L))} s`,`${nf(2*Math.PI*L)} s`,`${nf(4*Math.sqrt(L))} s`], why:`T = 2π√(L/g) = 2π√(${L}/π²) = 2√${L} = ${nf(T)} s.`}; },
+    r=>{ const T=r.pick([20,50,100,200,250]), w=r.pick([10,20,50,100,150]), P=T*w; return {q:`A shaft transmits ${T} N·m of torque at ${w} rad/s. Power?`, ans:fmtW(P),
+      ds:[fmtW(P*10),fmtW(P/10),fmtW(P/(2*Math.PI))], why:`P = Tω = ${T} × ${w} = ${nf(P)} W.`}; },
+  ]},
+  { topic:'Thermo & fluids', gens:[
+    r=>{ const [Tc,Th]=r.pick([[300,600],[300,400],[300,500],[250,500],[280,700],[300,1200],[350,700],[300,900]]), C=x=>x-273, eta=1-Tc/Th;
+      return {q:`A heat engine runs between ${C(Th)} °C and ${C(Tc)} °C. Maximum (Carnot) efficiency?`, ans:pct(eta),
+      ds:[pct(1-C(Tc)/C(Th)),pct(Tc/Th),pct(eta/2)], why:`Use kelvin! η = 1 − Tc/Th = 1 − ${Tc}/${Th} = ${pct(eta)}.`}; },
+    r=>{ const P1=r.pick([100,150,200,300]), T2=r.pick([450,600,750,900]), P2=P1*T2/300;
+      return {q:`A rigid sealed tank holds air at ${P1} kPa and 27 °C. It is heated to ${T2-273} °C. New pressure?`, ans:`${nf(P2)} kPa`,
+      ds:[`${nf(P1*(T2-273)/27)} kPa`,`${nf(P1*300/T2)} kPa`,`${nf(P1+T2-300)} kPa`], why:`Constant volume: P₂ = P₁·T₂/T₁ = ${P1}·${T2}/300 = ${nf(P2)} kPa (temperatures in kelvin).`}; },
+    r=>{ const Q=r.pick([50,80,100,120,150,200]), W=r.pick([20,30,40,60,90]); return {q:`A closed system receives ${Q} kJ of heat and does ${W} kJ of work on its surroundings. Change in internal energy?`, ans:`${nf(Q-W)} kJ`,
+      ds:[`${Q+W} kJ`,`${nf(W-Q)} kJ`,`${Q} kJ`], why:`First law: ΔU = Q − W = ${Q} − ${W} = ${nf(Q-W)} kJ.`}; },
+    r=>{ const h=r.pick([2,3,5,8,10,15,20]); return {q:`Gauge pressure ${h} m below the surface of a freshwater lake? Take ρ = 1000 kg/m³, g = 10 m/s².`, ans:`${10*h} kPa`,
+      ds:[`${h} kPa`,`${10*h} Pa`,`${101+10*h} kPa`], why:`p = ρgh = 1000·10·${h} = ${nf(10000*h)} Pa = ${10*h} kPa. (Absolute pressure would add ≈ 101 kPa.)`}; },
+    r=>{ const v=r.pick([1,1.5,2,3]), k=r.pick([2,3]), D=r.pick([60,90,120]); return {q:`Water flows at ${v} m/s in a ${D} mm pipe that narrows to ${D/k} mm. Velocity in the narrow section?`, ans:`${nf(v*k*k)} m/s`,
+      ds:[`${nf(v*k)} m/s`,`${nf(v*k**3)} m/s`,`${nf(v/k)} m/s`], why:`A₁v₁ = A₂v₂ and A ∝ D², so v₂ = v₁·(D₁/D₂)² = ${v}·${k}² = ${nf(v*k*k)} m/s.`}; },
+    r=>{ const [v,D]=r.pick([[0.1,0.01],[0.2,0.005],[1,0.05],[2,0.1],[0.5,0.02],[0.05,0.02],[3,0.05],[0.15,0.02],[0.3,0.01]]), Re=Math.round(1e6*v*D);
+      const reg = Re<2300 ? 'Laminar' : Re>4000 ? 'Turbulent' : 'Transitional';
+      return {q:`Water (ρ = 1000 kg/m³, μ = 0.001 Pa·s) flows at ${v} m/s in a pipe of diameter ${nf(D*1000)} mm. The flow is…`, ans:reg, ds:['Laminar','Transitional','Turbulent'].filter(x=>x!==reg),
+      why:`Re = ρvD/μ = 1000·${v}·${D} / 0.001 = ${nf(Re)}. Laminar below ≈ 2300, turbulent above ≈ 4000.`}; },
+    r=>{ const k=r.pick([0.5,1,50,200]), A=r.pick([0.5,1,2]), dT=r.pick([10,20,40,50]), L=r.pick([0.01,0.02,0.05,0.1]), Q=k*A*dT/L;
+      return {q:`Plane wall: k = ${k} W/m·K, area ${A} m², thickness ${nf(L*100)} cm, ΔT = ${dT} K. Conduction heat rate?`, ans:fmtW(Q),
+      ds:[fmtW(k*A*dT),fmtW(Q/100),fmtW(Q/2)], why:`Fourier: Q = kAΔT/L = ${k}·${A}·${dT} / ${L} = ${fmtW(Q)}. Thickness in metres!`}; },
+    r=>{ const m=r.pick([0.5,1,2,5]), dT=r.pick([10,20,25,40,50]), Q=m*4.2*dT; return {q:`Heat needed to warm ${m} kg of water by ${dT} °C? Take c = 4.2 kJ/kg·K.`, ans:`${nf(Q)} kJ`,
+      ds:[`${nf(Q)} J`,`${nf(m*dT)} kJ`,`${nf(Q/2)} kJ`], why:`Q = mcΔT = ${m}·4.2·${dT} = ${nf(Q)} kJ.`}; },
+  ]},
+];
+
+function playEng(body, ctx){
+  const r=ctx.rng;
+  const qs = r.shuffle(ENG).map(cat=>{
+    const g=r.pick(cat.gens)(r); const opts=[g.ans];
+    for (const d of g.ds){ if (opts.length>=4) break; if (d && !opts.includes(d)) opts.push(d); }
+    // If distractors collapsed (e.g. 0 entries made two equal), pad with nearby numbers in the same unit.
+    const m = opts.length<4 && g.ans.match(/^(−?)([\d,]*\.?\d+)(.*)$/);
+    if (m){ const v=(m[1]?-1:1)*parseFloat(m[2].replace(/,/g,''));
+      for (const c of [v+1, v-1, v*2, v+2, v-2, v*3, v+10]){ if (opts.length>=4) break; const s=nf(c)+m[3]; if (!opts.includes(s)) opts.push(s); } }
+    return {...g, topic:cat.topic, opts:r.shuffle(opts)};
+  });
+  let qi=0, score=0; const marks=[];
+  const box=el('div');
+  body.append(el('p',{class:'help'},'Six quick problems, one per subject. Mental maths is enough — no calculator. Each answer shows the worked solution.'), box);
   function show(){
     box.innerHTML='';
-    const p=puzzles[i]; let tries=2;
-    const q = el('span',{class:'chip q'},'?');
-    const chips = el('div',{class:'chips'}, p.shown.map(n=>el('span',{class:'chip'},String(n))), q);
-    const inp = el('input',{class:'ninput',type:'text',inputmode:'numeric',pattern:'[0-9]*',placeholder:'Next number',autocomplete:'off',enterkeyhint:'done'});
-    const btn = el('button',{class:'btn',onclick:check},'Check');
-    const msg = el('div',{class:'msg'});
-    inp.addEventListener('keydown',e=>{ if (e.key==='Enter') check(); });
-    box.append(el('div',{class:'msg'}, el('b',{},`Pattern ${i+1}/3`), ' · '+levels[i]), chips, el('div',{class:'irow'},inp,btn), msg);
-    setTimeout(()=>inp.focus(),80);
-    function check(){
-      const v=inp.value.trim();
-      if (!/^-?\d+$/.test(v)){ msg.textContent='Type a whole number'; return; }
-      if (+v===p.answer){ const got = tries===2 ? 2 : 1; pts+=got; marks.push(got===2?'🟩':'🟨'); reveal(true,got); }
-      else { tries--; if (tries>0){ msg.textContent='Not quite — one more try'; inp.value=''; shake(inp); inp.focus(); } else { marks.push('⬛'); reveal(false,0); } }
-    }
-    function reveal(ok,got){
-      inp.disabled=true; btn.remove(); inp.blur();
-      q.textContent=p.answer; q.className='chip '+(ok?'good':'badc');
-      msg.innerHTML=''; msg.append(el('div',{class:ok?'okt':'badt'}, ok?`Correct! +${got}`:`The answer was ${p.answer}`), el('div',{},p.rule));
-      box.append(el('div',{class:'row'}, el('button',{class:'btn',onclick:()=>{ i++; if (i<3) show(); else done(); }}, i<2 ? 'Next pattern' : 'Finish')));
+    const q=qs[qi]; let answered=false;
+    const opts=el('div',{class:'opts'}), why=el('div',{class:'why'});
+    const btns=q.opts.map(o=>{ const b=el('button',{class:'opt',onclick:()=>pick(o,b)},o); opts.append(b); return b; });
+    box.append(el('div',{class:'msg'}, el('b',{},`Problem ${qi+1}/${qs.length}`), ` · ${q.topic}`), el('div',{class:'gq eq'},q.q), opts, why);
+    function pick(o,b){
+      if (answered) return; answered=true;
+      btns.forEach(x=>{ x.disabled=true; if (x.textContent===q.ans) x.classList.add('right'); });
+      const ok=o===q.ans; if (ok) score++; else b.classList.add('wrong');
+      marks.push(ok?'🟩':'🟥');
+      why.append(el('b',{class:ok?'okt':'badt'}, ok?'Correct. ':'Not quite. '), q.why);
+      box.append(el('div',{class:'row'}, el('button',{class:'btn',onclick:()=>{ qi++; if (qi<qs.length) show(); else end(); }}, qi<qs.length-1?'Next':'Finish')));
     }
   }
-  function done(){
+  function end(){
     box.innerHTML='';
-    ctx.finish({ label:`${pts}/6 points`, share:marks.join(''),
-      detail: puzzles.map((p,k)=>`${marks[k]} ${p.shown.join(', ')}, ${p.answer}\n    ${p.rule}`).join('\n') });
+    ctx.finish({ label:`${score}/${qs.length} correct`, share:`${score}/${qs.length} ${marks.join('')}`,
+      detail: qs.map((q,k)=>`${marks[k]} ${q.topic}: ${q.ans}`).join('\n') });
   }
   show();
 }
