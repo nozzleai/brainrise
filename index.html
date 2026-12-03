@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Brainrise">
+<title>Brainrise</title>
+<style>
+:root{--bg:#0f1117;--card:#191c25;--card2:#242836;--line:#323748;--text:#eef0f6;--muted:#949bad;--ok:#2bb38a;--near:#e3a33b;--miss:#3b4050;--bad:#e05a5f;--accent:#7c8cff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;min-height:100dvh}
+#app{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 28px)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+h1{margin:0;font-size:26px;letter-spacing:-.5px}
+.btn{background:var(--accent);color:#fff;padding:12px 18px;border-radius:12px;font-weight:650;min-height:46px}
+.btn.ghost{background:var(--card2);color:var(--text)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.block{width:100%;margin-top:10px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.hub-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.sub{color:var(--muted);font-size:14px;margin-top:2px}
+.streak{background:var(--card);padding:8px 12px;border-radius:999px;font-weight:700;white-space:nowrap}
+.prog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin-bottom:6px}
+.bar{flex:1;height:8px;background:var(--card2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--ok));border-radius:99px;transition:width .4s}
+.card{background:var(--card);border-radius:16px;padding:12px 14px;display:flex;gap:12px;align-items:center;margin:9px 0;width:100%;text-align:left;transition:transform .1s}
+.card:active{transform:scale(.985)}
+.card .ic{width:46px;height:46px;flex:none;border-radius:13px;display:grid;place-items:center;font-size:23px}
+.card .ct{flex:1;min-width:0}
+.card .ct b{display:block;font-size:16px}
+.card .ct span{display:block;font-size:13px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .st{font-size:22px;color:var(--muted)}
+.card.done .st{color:var(--ok);font-weight:800}
+.card.done .ct span{color:var(--text)}
+.alldone{background:var(--card);border-radius:16px;padding:16px;text-align:center;margin-top:14px}
+footer{margin-top:18px;text-align:center;color:var(--muted);font-size:12px;line-height:1.7}
+.topbar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.back{background:var(--card2);width:42px;height:42px;border-radius:12px;font-size:26px;line-height:1;flex:none}
+.ttl{font-size:19px;font-weight:700;display:flex;align-items:center;gap:8px}
+.tag{font-size:11px;background:var(--card2);color:var(--muted);padding:3px 8px;border-radius:99px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.help{color:var(--muted);font-size:14px;margin:0 0 10px;line-height:1.45}
+.msg{min-height:22px;text-align:center;color:var(--muted);margin:8px 0;font-size:14px;line-height:1.45}
+.msg b{color:var(--text)}
+.okt{color:var(--ok);font-weight:700}
+.badt{color:var(--bad);font-weight:700}
+.result{background:var(--card);border-radius:16px;padding:18px;text-align:center;margin-top:16px;border:1px solid var(--line)}
+.result .rl{font-size:22px;font-weight:800}
+.result .rd{color:var(--muted);font-size:13.5px;margin-top:8px;line-height:1.55;white-space:pre-line;text-align:left}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 16px);transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:10px;font-weight:600;z-index:9;animation:fade 1.8s forwards;pointer-events:none}
+@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+/* word */
+.wgrid{display:grid;gap:6px;width:min(300px,78vw,calc((100dvh - 330px)*.83));margin:4px auto}
+.wrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tile{aspect-ratio:1;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;font-size:clamp(18px,7vw,28px);font-weight:800;text-transform:uppercase}
+.tile.filled{border-color:#5d6478}
+.tile.ok{background:var(--ok);border-color:var(--ok)}
+.tile.near{background:var(--near);border-color:var(--near)}
+.tile.miss{background:var(--miss);border-color:var(--miss)}
+.tile.flip{animation:flip .4s ease}
+@keyframes flip{50%{transform:rotateX(90deg)}}
+.kb{margin-top:6px;user-select:none}
+.krow{display:flex;gap:5px;justify-content:center;margin-bottom:6px}
+.key{flex:1;max-width:42px;height:54px;border-radius:7px;background:#4a5063;font-weight:700;font-size:15px;padding:0}
+.key.wide{max-width:64px;flex:1.5;font-size:12px}
+.key.ok{background:var(--ok)}.key.near{background:var(--near)}.key.miss{background:#262a35;color:#6b7184}
+
+/* groups */
+.ggrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.gt{background:var(--card2);border-radius:10px;height:64px;display:grid;place-items:center;font-weight:750;padding:2px;text-align:center;line-height:1.1;overflow-wrap:anywhere;transition:background .12s}
+.gt.sel{background:#5d6690;color:#fff}
+.solved{border-radius:10px;padding:9px;text-align:center;margin-bottom:6px;color:#14161c;animation:pop .3s}
+.solved b{display:block;font-size:14px;text-transform:uppercase;letter-spacing:.4px}
+.solved span{font-size:13px}
+.solved.missed{opacity:.75}
+@keyframes pop{0%{transform:scale(.92)}100%{transform:scale(1)}}
+.dots{text-align:center;color:var(--muted);font-size:13px;margin-top:10px}
+.dots i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--card2);margin-left:5px;vertical-align:-1px}
+.dots i.on{background:var(--muted)}
+
+/* sequence */
+.chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:14px 0}
+.chip{background:var(--card2);border-radius:10px;padding:10px 12px;font-size:20px;font-weight:750;min-width:44px;text-align:center}
+.chip.q{background:transparent;border:2px dashed var(--accent);color:var(--accent)}
+.chip.good{background:var(--ok);border:0;color:#fff}.chip.badc{background:var(--bad);border:0;color:#fff}
+.irow{display:flex;gap:8px}
+.ninput{flex:1;min-width:0;background:var(--card);border:2px solid var(--line);border-radius:12px;color:var(--text);font-size:20px;padding:10px 12px;font-weight:700}
+.ninput:focus{outline:none;border-color:var(--accent)}
+
+/* anagram */
+.arow{display:flex;gap:6px;justify-content:center;margin:12px 0}
+.lt{background:#4a5063;border-radius:9px;font-size:21px;font-weight:800;display:grid;place-items:center;padding:0}
+.lt.slot{background:transparent;border:2px solid var(--line)}
+.lt.slot.full{background:var(--card2);border-color:#5d6478}
+.lt.slot.lock{background:var(--near);border-color:var(--near);color:#14161c}
+.lt.used{visibility:hidden}
+.arow.solvedw .lt.slot{background:var(--ok);border-color:var(--ok);color:#fff}
+
+/* geo */
+.flag{font-size:84px;text-align:center;line-height:1.1;margin:4px 0}
+.gq{font-size:19px;font-weight:700;text-align:center;margin:8px 0 14px;line-height:1.35}
+.opts{display:grid;gap:8px}
+.opt{background:var(--card2);border-radius:12px;padding:14px;font-size:16px;font-weight:600;text-align:left;border:2px solid transparent}
+.opt.right{background:#1f4d40;border-color:var(--ok)}
+.opt.wrong{background:#4d2326;border-color:var(--bad)}
+.fact{color:var(--muted);font-size:14px;text-align:center;margin-top:12px;line-height:1.5;min-height:20px}
+
+/* reaction */
+.pad{height:min(340px,52vh);border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;transition:background .05s}
+.pad .big{font-size:32px;font-weight:850}
+.pad .small{font-size:14px;opacity:.8;min-height:18px}
+.pad.idle{background:var(--card2)}.pad.wait{background:#24304d}.pad.go{background:#1fbf73;color:#06281a}.pad.no{background:#d9454b}.pad.bad{background:#7a5420}.pad.fb{background:var(--card2)}
+.rlog{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
+.rlog span{background:var(--card2);border-radius:8px;padding:5px 9px;font-size:13px;font-weight:650}
+.rlog span.bad{background:#4d2326}.rlog span.early{background:#4d3a1d}
+
+/* perception */
+.psvg{width:100%;max-width:330px;display:block;margin:0 auto;background:var(--card);border-radius:16px;touch-action:none}
+.ln{stroke:#eef0f6;stroke-width:4;stroke-linecap:round}
+.ln.guess{stroke:var(--near);stroke-dasharray:8 7}
+.truth{stroke:var(--ok);stroke-width:3;stroke-dasharray:7 6;fill:none}
+.sl{margin-top:12px}
+.slh{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-bottom:2px}
+.slh b{color:var(--text);font-size:16px}
+.slr{display:flex;align-items:center;gap:8px}
+.step{width:40px;height:40px;flex:none;border-radius:10px;background:var(--card2);font-size:22px;font-weight:700}
+.step:disabled{opacity:.35}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:36px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:99px;background:var(--track,var(--card2))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;margin-top:-8px;box-shadow:0 1px 5px #000a}
+input[type=range]::-moz-range-track{height:12px;border-radius:99px;background:var(--track,var(--card2))}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:0}
+input[type=range]:disabled{opacity:.5}
+.sws{display:flex;border-radius:16px;overflow:hidden;height:min(200px,30vh);max-width:330px;margin:0 auto}
+.sw{flex:1;display:flex;align-items:flex-end;justify-content:center;padding:8px}
+.sw span{background:#0009;color:#fff;font-size:12px;padding:3px 8px;border-radius:99px}
+.pts{display:flex;align-items:baseline;gap:10px;justify-content:center;margin-top:12px;font-size:24px;font-weight:850;color:var(--ok)}
+.pts span{font-size:14px;font-weight:500;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+/* =========================================================
+   DATA
+   ========================================================= */
+const WORD_ANSWERS = `apple arise badge baker beach bench berry blade blank blaze blend bloom board boost brain brave bread brick bride brief brisk broom brush cabin camel candy canoe cargo chain chalk charm chase cheek chess chief child chill cider civic claim clamp clash clean clerk cliff climb clock cloud coach coast cocoa coral couch crane crate cream crest crowd crown crust curve cycle daily dance delta dense depth diary dodge dough draft drain drama dream drift drill drive eagle early earth elbow elite ember enjoy equal event exact extra fable faith feast fence fever fiber field flame flash fleet flock flood floor flour fluid flute focus forge forum frame fresh frost fruit gauge ghost giant glass gleam globe glove grain grand grape graph grasp grass gravy green grill guard guest guide habit happy harsh haste heart heavy hedge honey horse hotel house human humor ideal image index inner input ivory jelly jewel joint judge juice kayak knife knock label lance laser latch layer lemon level light limit linen llama lodge logic lunar lyric magic major maple march marsh match medal melon mercy metal meter minor mirth model money month moose motor mount mouse mouth movie music naval nerve night noble noise north novel nurse oasis ocean olive onion opera orbit order otter outer oxide paint panel paper patch peace peach pearl pedal piano pilot pitch pixel pizza place plain plane plant plaza plume point polar porch pouch power press pride prime print prism prize proof proud pulse quail quake quart queen quest quick quiet quilt quota radar radio rainy raise ranch range rapid raven reach ready realm ridge rival river roast robin robot rocky rouge round route royal rural salad salty sauce scale scarf scene scout shade shape share shark sharp sheep shelf shell shift shine shirt shore sight skate skill slate sleep slice slope smile smoke snack snake solar solid sound south space spark spice spine spoon sport squad stack staff stage stair stamp stand steam steel stone storm story stove straw sugar sunny swamp sweet swift sword table taste teach theme thumb tiger toast token topic torch tower trace track trade trail train treat trend tribe trick truck trust truth tulip ultra uncle unity upper urban usual valid value valve vapor vault verse video vigor vinyl viola visit vital vivid vocal voice wagon waltz watch water whale wheat wheel whisk width windy witty woman world worth wrist yacht yeast yield young youth zebra zesty`.split(/\s+/).filter(w=>/^[a-z]{5}$/.test(w));
+
+const WORD_EXTRA = `about above abuse actor acute adapt admit adopt adult after again agent agree ahead alarm album alert alien align alike alive allow alone along alter amber among ample angel anger angle angry ankle apart apron arena argue armor aroma array arrow aside asset atlas audio audit avoid awake award aware awful bacon badly bagel basic basin basis batch beard beast began begin being belly below birth black blame bland blast bleak blind blink bliss block blond blood blown bluff blunt blush boast bonus booth bound boxer brand brass bravo break breed brown build built bulky bunch burst buyer cable cache canal carry catch cause chair chant chaos cheap cheat check chest chewy chick chord chose civil class clear click cling cloth clown could count court cover crack craft cramp crash crawl crazy creek crime crisp cross crude cruel crumb crush cubic curly dairy daisy dealt death debut decay decor delay demon denim devil diner dirty disco ditch dizzy dozen drawn dress dried drink drove drown dryer dying eager eaten eight elder elect email empty enemy enter entry envoy epoch error essay ethic every evict exile exist fairy false fancy fatal fault favor feral ferry fetch fewer fifth fifty fight final first fixed flair flake flank flare flask flesh flies fling flint float flora flown fluke flush foggy folly force forth forty found frank fraud freak froze funny fuzzy gamer gauze genre giddy given glade gland glare gloom glory gloss gnome going grace grade grant greed greet grief grind gripe groan gross group grove growl grown gruel guess guilt gusto hairy handy hardy haunt haven hazel heist hello hence hippo hobby holly horde hound hover humid hurry icing idiom igloo imply inbox infer inlet irony issue itchy jazzy jeans jerky jolly juicy jumbo jumpy kebab khaki kiosk kitty knack knead kneel knelt known koala lapse large later laugh leafy learn lease least leave legal lemur lilac limbo liner lingo liver local lofty loose lorry lotus lover lower loyal lucky lunch lying macro mango manor marry mason mayor meant meaty medic merit messy midst might mimic minus mixed moist moldy moral motto muddy mural murky nacho nasty never newly niche ninja noisy nomad notch noted nudge nylon occur offer often omega onset optic other ought ounce owner panic pansy party pasta paste patio pause pecan penny perch peril petal phase phone photo piece pinch pinky plank plead pleat pluck plumb plump poker polka poppy pound prank prawn price prior probe prone prose prune pupil puppy purse quack quirk quote radii rally ramen raspy ratio rebel recap relax relay remix repay reply rhino rhyme rider rifle rigid rinse risky rodeo rogue roomy rowdy ruler rumor rusty sadly saint salsa sandy satin savor scalp scary scope score scrap screw scrub seize sense serve setup seven shady shaft shake shall shame sheer shiny shock shone shook shoot short shout shove shown shrub shrug siege sigma silky silly since siren sixth sixty skirt skull slack slang sleek slept slide slime sling slump small smart smash smell snail sneak sniff snore snowy sober sonic sorry spade spare spawn speak speed spell spend spent spill spite split spoke spray spree sprig squat stain stake stale stalk stall stare stark start state steak steep stern stick stiff still sting stink stock stomp stood stool stoop stout strap stray strip stuck study stuff stump stung stunt style suite super surge swear sweat sweep swell swept swing swirl syrup taboo tacky tally tango tapir tardy taunt teary teddy teeth tempo tense tenth thank thick thief thing think third thorn those three threw throw tidal tight timer tipsy title tonic tooth total touch tough towel toxic trait tramp trash trawl tread tried trite troop trout truly trunk tunic tutor twang tweed twice twirl twist udder ulcer uncut under undue unfit union unite unlit until upset usage usher utter vague valor vegan venom venue verge vicar villa virus visor vista vodka vouch vowel wacky wafer waist waste weary weave wedge weird whiff while whine whirl white whole whose widen widow wield wince winch wiser witch woken worry worse worst would wound woven wrath wreck wring write wrong wrote yearn yummy zonal adieu tears irate arose react stern later`.split(/\s+/).filter(w=>/^[a-z]{5}$/.test(w));
+const WORD_VALID = new Set([...WORD_ANSWERS, ...WORD_EXTRA]);
+
+const ANA6 = `anchor basket bridge butter candle carpet circle cobweb copper cotton dragon engine falcon frozen goblin guitar hammer harbor helmet island jacket jungle kettle ladder lizard magnet meadow mirror monkey muffin museum napkin needle orange pencil pepper pillow planet pocket puzzle rabbit rocket saddle salmon spring statue summer tunnel turtle velvet violin walnut window winter wizard yogurt zipper bucket cactus cheese cookie donkey fabric gravel hiking jigsaw launch mitten nutmeg palace pirate quartz riddle shovel sponge tomato toucan voyage`.split(/\s+/);
+const ANA7 = `balloon blanket cabinet captain cartoon chimney compass cottage cricket crystal curtain diamond dolphin eclipse feather fortune giraffe glacier harvest highway journey lantern library lobster machine mansion monster morning mustard octopus orchard panther pelican penguin pilgrim popcorn pumpkin pyramid rainbow sausage seaweed shelter stadium thunder trumpet uniform vampire village volcano whistle blossom cupcake gondola hamster iceberg jasmine justice lettuce mermaid oatmeal partner sparrow spinach tornado trolley turbine vehicle`.split(/\s+/);
+const ANA8 = `airplane alphabet backpack blizzard bracelet calendar campfire carnival chestnut dinosaur elephant envelope festival flamingo hedgehog hospital keyboard kangaroo lemonade marathon mosquito mountain mushroom necklace notebook painting sandwich scorpion seashell shoelace skeleton snowball squirrel starfish strategy sunlight tapestry treasure umbrella universe vineyard windmill woodland molecule magician dumpling`.split(/\s+/);
+const ANA_VALID = new Set([...ANA6,...ANA7,...ANA8,...WORD_ANSWERS,...WORD_EXTRA].map(w=>w.toUpperCase()));
+
+const GROUP_BANK = [
+['Planets','MERCURY VENUS MARS JUPITER SATURN NEPTUNE'],
+['Chess pieces','KING QUEEN BISHOP KNIGHT ROOK PAWN'],
+['Orchestra instruments','VIOLIN CELLO FLUTE OBOE TRUMPET HARP'],
+['Units of length','METER INCH FOOT YARD MILE FATHOM'],
+['Body joints','ELBOW KNEE WRIST ANKLE HIP SHOULDER'],
+['Rivers','NILE AMAZON DANUBE THAMES VOLGA MEKONG'],
+['Greek letters','ALPHA DELTA SIGMA OMEGA LAMBDA GAMMA'],
+['Pasta shapes','PENNE FUSILLI RIGATONI LINGUINE ORZO FARFALLE'],
+['Dog breeds','BEAGLE POODLE BOXER HUSKY PUG COLLIE'],
+['Cheeses','BRIE GOUDA FETA CHEDDAR EDAM GRUYERE'],
+['Coffee drinks','LATTE MOCHA ESPRESSO CORTADO AMERICANO MACCHIATO'],
+['Gemstones','RUBY EMERALD SAPPHIRE TOPAZ OPAL GARNET'],
+['Programming languages','PYTHON JAVA RUST SWIFT PERL KOTLIN'],
+['Weather','THUNDER DRIZZLE SLEET HAIL FOG BREEZE'],
+['___ball','BASKET SNOW MEAT EYE HAND BASE'],
+['Shades of blue','NAVY TEAL COBALT AZURE CYAN INDIGO'],
+['Shades of red','CRIMSON SCARLET MAROON BURGUNDY CHERRY CARMINE'],
+['Trees','OAK MAPLE BIRCH WILLOW CEDAR ASPEN'],
+['Dances','TANGO SALSA WALTZ FOXTROT RUMBA POLKA'],
+['Card games','POKER BRIDGE RUMMY SNAP HEARTS SOLITAIRE'],
+['Capital cities','OSLO LIMA ROME CAIRO QUITO HANOI'],
+['Currencies','EURO YEN PESO RUPEE FRANC KRONA'],
+['Birds','ROBIN EAGLE HERON FALCON PARROT CROW'],
+['Herbs','BASIL THYME OREGANO PARSLEY ROSEMARY DILL'],
+['Constellations','ORION LYRA DRACO CYGNUS PEGASUS PERSEUS'],
+['Greek gods','ZEUS HERA APOLLO ATHENA HERMES POSEIDON'],
+['Car parts','CLUTCH AXLE BUMPER PISTON MUFFLER RADIATOR'],
+['Hand tools','WRENCH CHISEL PLIERS HAMMER SAW FILE'],
+['___fly','BUTTER DRAGON FIRE HOUSE HORSE FRUIT'],
+['Sea creatures','SQUID OCTOPUS CRAB LOBSTER SHRIMP OYSTER'],
+['Fabrics','DENIM SILK LINEN VELVET TWEED SATIN'],
+['Shapes','CIRCLE SQUARE TRIANGLE HEXAGON OVAL RHOMBUS'],
+['Volcanoes','FUJI ETNA VESUVIUS KRAKATOA STROMBOLI PINATUBO'],
+['Painters','MONET PICASSO DALI REMBRANDT VERMEER KLIMT'],
+['Composers','MOZART BACH CHOPIN VIVALDI HANDEL VERDI'],
+['SI units','NEWTON PASCAL JOULE WATT KELVIN OHM'],
+['Scientists','CURIE DARWIN EINSTEIN GALILEO TESLA BOHR'],
+['Chemical elements','IRON GOLD NEON HELIUM COPPER ZINC'],
+['Tropical fruits','MANGO PAPAYA KIWI GUAVA LYCHEE PINEAPPLE'],
+['Vegetables','CARROT LEEK CELERY RADISH TURNIP SPINACH'],
+['Sports','TENNIS HOCKEY RUGBY CRICKET GOLF POLO'],
+['Insects','BEETLE ANT MOTH WASP LOCUST FLEA'],
+['Palindromes','LEVEL RADAR KAYAK CIVIC ROTOR REFER'],
+['___light','SPOT MOON SUN FLASH HEAD STAR'],
+['Sea___','SHELL WEED LION GULL FOOD SICK'],
+['Mountains','EVEREST DENALI KILIMANJARO ACONCAGUA MATTERHORN ELBRUS'],
+['Types of load','TENSION TORSION SHEAR BENDING COMPRESSION BUCKLING'],
+['Board games','MONOPOLY SCRABBLE RISK CLUE CATAN GO'],
+['Snakes','COBRA VIPER MAMBA ADDER BOA ANACONDA'],
+['Breads','BAGEL BRIOCHE CIABATTA NAAN PITA BAGUETTE'],
+['Hats','BERET FEDORA BEANIE BOWLER STETSON SOMBRERO'],
+['Desserts','TIRAMISU BROWNIE MOUSSE SORBET ECLAIR PAVLOVA'],
+['Bones','FEMUR TIBIA SKULL RIB PELVIS RADIUS'],
+['Moons','TITAN EUROPA IO GANYMEDE CALLISTO TRITON'],
+['Shakespeare plays','HAMLET MACBETH OTHELLO CYMBELINE PERICLES CORIOLANUS'],
+];
+
+// code|name|capital|continent(* = transcontinental)|population (M)|area (thousand km²)|capital latitude|note
+const COUNTRY_DATA = `
+FR|France|Paris|EU|68.4|552|48.9;DE|Germany|Berlin|EU|84.5|357|52.5;IT|Italy|Rome|EU|59|301|41.9;ES|Spain|Madrid|EU|48.6|506|40.4;
+PT|Portugal|Lisbon|EU|10.6|92|38.7;GB|United Kingdom|London|EU|68.3|244|51.5;IE|Ireland|Dublin|EU|5.3|70|53.3;NL|Netherlands|Amsterdam|EU|17.9|42|52.4;
+BE|Belgium|Brussels|EU|11.8|31|50.8;CH|Switzerland|Bern|EU|8.9|41|46.9;AT|Austria|Vienna|EU|9.1|84|48.2;PL|Poland|Warsaw|EU|36.6|313|52.2;
+CZ|Czechia|Prague|EU|10.9|79|50.1;SK|Slovakia|Bratislava|EU|5.4|49|48.1;HU|Hungary|Budapest|EU|9.6|93|47.5;RO|Romania|Bucharest|EU|19|238|44.4;
+BG|Bulgaria|Sofia|EU|6.4|111|42.7;GR|Greece|Athens|EU|10.4|132|38;HR|Croatia|Zagreb|EU|3.9|57|45.8;RS|Serbia|Belgrade|EU|6.6|88|44.8;
+SI|Slovenia|Ljubljana|EU|2.1|20|46.1;BA|Bosnia and Herzegovina|Sarajevo|EU|3.2|51|43.9;AL|Albania|Tirana|EU|2.4|29|41.3;MK|North Macedonia|Skopje|EU|1.8|25|42;
+ME|Montenegro|Podgorica|EU|0.62|14|42.4;SE|Sweden|Stockholm|EU|10.6|450|59.3;NO|Norway|Oslo|EU|5.6|385|59.9;FI|Finland|Helsinki|EU|5.6|338|60.2;
+DK|Denmark|Copenhagen|EU|6|43|55.7;IS|Iceland|Reykjavík|EU|0.39|103|64.1;EE|Estonia|Tallinn|EU|1.4|45|59.4;LV|Latvia|Riga|EU|1.9|65|56.9;
+LT|Lithuania|Vilnius|EU|2.9|65|54.7;UA|Ukraine|Kyiv|EU|37|604|50.5;BY|Belarus|Minsk|EU|9.1|208|53.9;MD|Moldova|Chișinău|EU|2.4|34|47;
+RU|Russia|Moscow|EU*|144|17098|55.8;LU|Luxembourg|Luxembourg|EU|0.67|2.6|49.6;MT|Malta|Valletta|EU|0.56|0.32|35.9;CY|Cyprus|Nicosia|AS*|1.3|9.3|35.2;
+CN|China|Beijing|AS|1410|9597|39.9;JP|Japan|Tokyo|AS|124|378|35.7;KR|South Korea|Seoul|AS|51.7|100|37.6;KP|North Korea|Pyongyang|AS|26|121|39;
+IN|India|New Delhi|AS|1440|3287|28.6;PK|Pakistan|Islamabad|AS|245|796|33.7;BD|Bangladesh|Dhaka|AS|173|148|23.8;NP|Nepal|Kathmandu|AS|30.9|147|27.7;
+BT|Bhutan|Thimphu|AS|0.79|38|27.5;ID|Indonesia|Jakarta|AS|280|1905|-6.2;MY|Malaysia|Kuala Lumpur|AS|35|330|3.1;SG|Singapore|Singapore|AS|6|0.73|1.3;
+TH|Thailand|Bangkok|AS|71.7|513|13.8;VN|Vietnam|Hanoi|AS|100.9|331|21;PH|Philippines|Manila|AS|115|300|14.6;KH|Cambodia|Phnom Penh|AS|17.4|181|11.6;
+LA|Laos|Vientiane|AS|7.7|237|18;MM|Myanmar|Naypyidaw|AS|54.5|677|19.8;MN|Mongolia|Ulaanbaatar|AS|3.5|1564|47.9;KZ|Kazakhstan|Astana|AS*|20.3|2725|51.2;
+UZ|Uzbekistan|Tashkent|AS|36.4|449|41.3;AF|Afghanistan|Kabul|AS|42|653|34.5;IR|Iran|Tehran|AS|90|1648|35.7;IQ|Iraq|Baghdad|AS|46|438|33.3;
+SA|Saudi Arabia|Riyadh|AS|35|2150|24.7;AE|United Arab Emirates|Abu Dhabi|AS|10.9|84|24.5;QA|Qatar|Doha|AS|2.9|11.6|25.3;KW|Kuwait|Kuwait City|AS|4.9|18|29.4;
+OM|Oman|Muscat|AS|5.3|310|23.6;YE|Yemen|Sanaa|AS|34|528|15.4;JO|Jordan|Amman|AS|11.5|89|31.9;LB|Lebanon|Beirut|AS|5.8|10.4|33.9;
+SY|Syria|Damascus|AS|23|185|33.5;TR|Turkey|Ankara|AS*|85.5|784|39.9;GE|Georgia|Tbilisi|AS*|3.7|70|41.7;AM|Armenia|Yerevan|AS*|3|30|40.2;
+AZ|Azerbaijan|Baku|AS*|10.2|87|40.4;EG|Egypt|Cairo|AF|107|1002|30;MA|Morocco|Rabat|AF|37.5|447|34;DZ|Algeria|Algiers|AF|46.8|2382|36.8;
+TN|Tunisia|Tunis|AF|12.3|164|36.8;LY|Libya|Tripoli|AF|7.3|1760|32.9;NG|Nigeria|Abuja|AF|228|924|9.1;GH|Ghana|Accra|AF|34|239|5.6;
+SN|Senegal|Dakar|AF|18.5|197|14.7;CI|Côte d'Ivoire|Yamoussoukro|AF|31|322|6.8|largest city: Abidjan;ML|Mali|Bamako|AF|23|1240|12.6;NE|Niger|Niamey|AF|27|1267|13.5;
+TD|Chad|N'Djamena|AF|19|1284|12.1;BF|Burkina Faso|Ouagadougou|AF|23|274|12.4;CM|Cameroon|Yaoundé|AF|29|475|3.9;ET|Ethiopia|Addis Ababa|AF|128|1104|9;
+KE|Kenya|Nairobi|AF|56|580|-1.3;TZ|Tanzania|Dodoma|AF|68|947|-6.2|largest city: Dar es Salaam;UG|Uganda|Kampala|AF|49|241|0.3;RW|Rwanda|Kigali|AF|14|26|-1.9;
+CD|DR Congo|Kinshasa|AF|109|2345|-4.3;CG|Republic of the Congo|Brazzaville|AF|6.3|342|-4.3;AO|Angola|Luanda|AF|37|1247|-8.8;
+ZA|South Africa|Pretoria|AF|63|1221|-25.7|Cape Town and Bloemfontein share capital roles;NA|Namibia|Windhoek|AF|3|824|-22.6;BW|Botswana|Gaborone|AF|2.5|582|-24.7;
+ZW|Zimbabwe|Harare|AF|16.6|391|-17.8;ZM|Zambia|Lusaka|AF|21|753|-15.4;MZ|Mozambique|Maputo|AF|34|802|-25.9;MG|Madagascar|Antananarivo|AF|31|587|-18.9;
+SD|Sudan|Khartoum|AF|50|1886|15.5;SO|Somalia|Mogadishu|AF|18|638|2;CA|Canada|Ottawa|NA|41|9985|45.4;US|United States|Washington, D.C.|NA|340|9834|38.9;
+MX|Mexico|Mexico City|NA|130|1964|19.4;CU|Cuba|Havana|NA|10|110|23.1;JM|Jamaica|Kingston|NA|2.8|11|18;HT|Haiti|Port-au-Prince|NA|11.7|28|18.5;
+DO|Dominican Republic|Santo Domingo|NA|11.4|49|18.5;GT|Guatemala|Guatemala City|NA|18|109|14.6;HN|Honduras|Tegucigalpa|NA|10.6|112|14.1;NI|Nicaragua|Managua|NA|7|130|12.1;
+CR|Costa Rica|San José|NA|5.2|51|9.9;PA|Panama|Panama City|NA|4.5|75|9;SV|El Salvador|San Salvador|NA|6.3|21|13.7;BS|Bahamas|Nassau|NA|0.4|14|25;
+BR|Brazil|Brasília|SA|212|8516|-15.8;AR|Argentina|Buenos Aires|SA|46|2780|-34.6;CL|Chile|Santiago|SA|19.8|756|-33.4;PE|Peru|Lima|SA|34|1285|-12;
+CO|Colombia|Bogotá|SA|52.9|1142|4.7;VE|Venezuela|Caracas|SA|28.4|916|10.5;EC|Ecuador|Quito|SA|18|284|-0.2;BO|Bolivia|Sucre|SA|12.4|1099|-19|seat of government: La Paz;
+PY|Paraguay|Asunción|SA|6.9|407|-25.3;UY|Uruguay|Montevideo|SA|3.4|176|-34.9;GY|Guyana|Georgetown|SA|0.83|215|6.8;SR|Suriname|Paramaribo|SA|0.63|164|5.9;
+AU|Australia|Canberra|OC|27|7692|-35.3;NZ|New Zealand|Wellington|OC|5.3|268|-41.3;PG|Papua New Guinea|Port Moresby|OC|10.3|463|-9.4;FJ|Fiji|Suva|OC|0.93|18.3|-18.1;WS|Samoa|Apia|OC|0.22|2.8|-13.8`;
+const flagOf = code => code.toUpperCase().replace(/./g, c => String.fromCodePoint(127397 + c.charCodeAt(0)));
+const COUNTRIES = COUNTRY_DATA.split(';').map(s=>s.trim()).filter(Boolean).map(s=>{
+  const [code,name,cap,cont,pop,area,lat,note]=s.split('|');
+  return {code,name,cap,cont:cont.replace('*',''),trans:cont.includes('*'),pop:+pop,area:+area,lat:+lat,note:note||'',flag:flagOf(code)};
+});
+const CONT_NAMES = {EU:'Europe',AS:'Asia',AF:'Africa',NA:'North America',SA:'South America',OC:'Oceania'};
+const PRIMES = [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97];
+
+/* =========================================================
+   UTILITIES
+   ========================================================= */
+const app = document.getElementById('app');
+function el(tag, props, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(props||{})){
+    if (k==='class') e.className = v;
+    else if (k==='style') e.style.cssText = v;
+    else if (k.startsWith('on') && typeof v==='function') e.addEventListener(k.slice(2), v);
+    else if (v!==false && v!=null) e.setAttribute(k, v===true ? '' : v);
+  }
+  for (const c of kids.flat()){ if (c==null || c===false) continue; e.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  return e;
+}
+const NS = 'http://www.w3.org/2000/svg';
+function S(tag, attrs, parent){ const e=document.createElementNS(NS,tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.append(e); return e; }
+function mkSvg(w,h){ const s=S('svg',{viewBox:`0 0 ${w} ${h}`,class:'psvg'}); s.style.aspectRatio=`${w}/${h}`; return s; }
+function svgPoint(svg,e){ const r=svg.getBoundingClientRect(), vb=svg.viewBox.baseVal; return {x:(e.clientX-r.left)/r.width*vb.width, y:(e.clientY-r.top)/r.height*vb.height}; }
+const clamp = (v,a=0,b=100) => Math.max(a, Math.min(b, v));
+function shake(node){ node.classList.remove('shake'); void node.offsetWidth; node.classList.add('shake'); }
+function toast(t){ const d=el('div',{class:'toast'},t); document.body.append(d); setTimeout(()=>d.remove(),1900); }
+
+function hashStr(s){ let h=2166136261>>>0; for (let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
+function makeRng(seed){
+  let a = seed>>>0;
+  const r = () => { a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+  r.int = (lo,hi) => lo + Math.floor(r()*(hi-lo+1));
+  r.pick = arr => arr[Math.floor(r()*arr.length)];
+  r.shuffle = arr => { const b=arr.slice(); for (let i=b.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [b[i],b[j]]=[b[j],b[i]]; } return b; };
+  r.sample = (arr,n) => r.shuffle(arr).slice(0,n);
+  return r;
+}
+const pad2 = n => String(n).padStart(2,'0');
+const dateKey = (d=new Date()) => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+function puzzleNo(key){ const [y,m,d]=key.split('-').map(Number); return Math.round((Date.UTC(y,m-1,d)-Date.UTC(2026,11,2))/864e5)+1; }
+
+/* storage */
+const STORE_KEY = 'brainrise-v1';
+let db; try { db = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch(e){ db = {}; }
+db.days = db.days || {}; db.best = db.best || {};
+function persist(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch(e){} }
+
+/* =========================================================
+   APP SHELL
+   ========================================================= */
+const GAMES = [
+  {id:'word',    name:'Word',       icon:'🔤', color:'#2bb38a', desc:'Find the 5-letter word in 6 tries', play:playWord},
+  {id:'groups',  name:'Groups',     icon:'🧩', color:'#c39bff', desc:'Sort 16 words into 4 hidden groups', play:playGroups},
+  {id:'seq',     name:'Sequence',   icon:'🔢', color:'#56ccf2', desc:'Crack 3 number patterns', play:playSeq},
+  {id:'anagram', name:'Anagram',    icon:'🔀', color:'#f2c94c', desc:'Unscramble 5 words — no clock', play:playAnagram},
+  {id:'geo',     name:'Geography',  icon:'🌍', color:'#6fcf97', desc:'Capitals, flags, sizes — 8 questions', play:playGeo},
+  {id:'react',   name:'Reaction',   icon:'⚡', color:'#ff8a5c', desc:'Tap on green, freeze on red', play:playReact},
+  {id:'percep',  name:'Perception', icon:'👁️', color:'#7c8cff', desc:'Angles, lengths, colours, counts', play:playPercep},
+];
+
+let cleanupFn = null, view = 'hub', hubKey = null;
+function clearScreen(){ if (cleanupFn){ try{cleanupFn();}catch(e){} cleanupFn=null; } app.innerHTML=''; window.scrollTo(0,0); }
+
+function isComplete(k){ const d=db.days[k]; return !!d && GAMES.every(g=>d[g.id]); }
+function calcStreak(){ const d=new Date(); if (!isComplete(dateKey(d))) d.setDate(d.getDate()-1); let n=0; while (isComplete(dateKey(d))){ n++; d.setDate(d.getDate()-1); } return n; }
+
+function showHub(){
+  clearScreen(); view='hub';
+  const key = hubKey = dateKey(), today = db.days[key] || {};
+  const done = GAMES.filter(g=>today[g.id]).length;
+  const daysPlayed = Object.keys(db.days).filter(k=>Object.keys(db.days[k]).length).length;
+  app.append(el('div',{},
+    el('div',{class:'hub-head'},
+      el('div',{}, el('h1',{},'Brainrise'), el('div',{class:'sub'}, new Date().toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric'})+' · #'+puzzleNo(key))),
+      el('div',{class:'streak',title:'Days in a row with every game finished'},'🔥 '+calcStreak())),
+    el('div',{class:'prog'}, el('div',{class:'bar'}, el('i',{style:`width:${done/GAMES.length*100}%`})), el('span',{},`${done}/${GAMES.length} done`)),
+    GAMES.map(g=>{ const r=today[g.id];
+      return el('button',{class:'card'+(r?' done':''), onclick:()=>openGame(g)},
+        el('div',{class:'ic',style:`background:${g.color}22;color:${g.color}`}, g.icon),
+        el('div',{class:'ct'}, el('b',{},g.name), el('span',{}, r ? r.label : g.desc)),
+        el('div',{class:'st'}, r ? '✓' : '›'));
+    }),
+    done===GAMES.length
+      ? el('div',{class:'alldone'}, el('div',{style:'font-weight:700;margin-bottom:10px'},'All done for today — brain is awake. See you tomorrow!'), el('button',{class:'btn',onclick:shareResults},'Share results'))
+      : done ? el('div',{class:'row'}, el('button',{class:'btn ghost',onclick:shareResults},'Copy today’s results')) : null,
+    el('footer',{},
+      `Days played: ${daysPlayed}` + (db.best.react ? ` · Best reaction avg: ${db.best.react} ms` : ''),
+      el('br'), 'New puzzles every day at midnight. Tap “Practice” after a game for unlimited extra rounds.')
+  ));
+}
+
+function openGame(g, practice=false){
+  clearScreen(); view='game';
+  const key = dateKey();
+  const prev = !practice && (db.days[key]||{})[g.id];
+  const body = el('div');
+  app.append(
+    el('div',{class:'topbar'},
+      el('button',{class:'back','aria-label':'Back',onclick:showHub},'‹'),
+      el('div',{class:'ttl'}, g.icon+' '+g.name, practice ? el('span',{class:'tag'},'practice') : null)),
+    body);
+  if (prev){ body.append(el('p',{class:'help'},'You already played today’s puzzle.'), resultPanel(g,prev,false)); return; }
+  const seed = practice ? (Math.random()*4294967296)>>>0 : hashStr(g.id+'|'+key);
+  const ctx = {
+    rng: makeRng(seed), practice, key, day: puzzleNo(key),
+    onCleanup(fn){ cleanupFn = fn; },
+    finish(res){
+      if (!practice){ (db.days[key] ||= {})[g.id] = res; persist(); }
+      const p = resultPanel(g,res,practice); body.append(p);
+      setTimeout(()=>p.scrollIntoView({behavior:'smooth',block:'nearest'}),60);
+    }
+  };
+  g.play(body, ctx);
+}
+
+function resultPanel(g,res,practice){
+  const today = db.days[dateKey()] || {};
+  const next = !practice && GAMES.find(x=>!today[x.id]);
+  return el('div',{class:'result'},
+    el('div',{class:'rl'}, res.label),
+    res.detail ? el('div',{class:'rd'}, res.detail) : null,
+    el('div',{class:'row'},
+      next ? el('button',{class:'btn',onclick:()=>openGame(next)}, `Next: ${next.name} →`) : el('button',{class:'btn',onclick:showHub},'Back to games'),
+      el('button',{class:'btn ghost',onclick:()=>openGame(g,true)}, practice ? 'Another practice' : 'Practice')));
+}
+
+function shareText(){
+  const key=dateKey(), t=db.days[key]||{};
+  return ['Brainrise #'+puzzleNo(key), ...GAMES.filter(g=>t[g.id]).map(g=>`${g.icon} ${g.name}: ${t[g.id].share||t[g.id].label}`)].join('\n');
+}
+async function shareResults(){
+  const text = shareText();
+  if (navigator.share){ try { await navigator.share({text}); return; } catch(e){ if (e && e.name==='AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); toast('Copied to clipboard'); return; } catch(e){}
+  const ta = el('textarea',{style:'position:fixed;opacity:0'}); ta.value=text; document.body.append(ta); ta.select();
+  try { document.execCommand('copy'); toast('Copied to clipboard'); } catch(e){ alert(text); } ta.remove();
+}
+
+/* =========================================================
+   GAME 1 — WORD
+   ========================================================= */
+function scoreGuess(g,a){
+  const res=Array(5).fill('miss'), cnt={};
+  for (let i=0;i<5;i++){ if (g[i]===a[i]) res[i]='ok'; else cnt[a[i]]=(cnt[a[i]]||0)+1; }
+  for (let i=0;i<5;i++){ if (res[i]!=='ok' && cnt[g[i]]){ res[i]='near'; cnt[g[i]]--; } }
+  return res;
+}
+function playWord(body, ctx){
+  let answer;
+  if (ctx.practice) answer = ctx.rng.pick(WORD_ANSWERS);
+  else { const order = makeRng(424242).shuffle(WORD_ANSWERS); const n=order.length; answer = order[(((ctx.day-1)%n)+n)%n]; }
+  const rows=[], guesses=[]; let cur='', over=false, busy=false, pending=null;
+  const grid = el('div',{class:'wgrid'});
+  for (let r=0;r<6;r++){ const row=el('div',{class:'wrow'}), tiles=[]; for (let c=0;c<5;c++){ const t=el('div',{class:'tile'}); tiles.push(t); row.append(t); } grid.append(row); rows.push({row,tiles}); }
+  const msg = el('div',{class:'msg'},'Teal = right spot · amber = wrong spot');
+  const keys = {}, kb = el('div',{class:'kb'});
+  ['qwertyuiop','asdfghjkl','+zxcvbnm-'].forEach(line=>{
+    const kr = el('div',{class:'krow'});
+    for (const ch of line){
+      let k;
+      if (ch==='+') k = el('button',{class:'key wide',onclick:()=>press('Enter')},'ENTER');
+      else if (ch==='-') k = el('button',{class:'key wide','aria-label':'Delete',onclick:()=>press('Backspace')},'⌫');
+      else { k = el('button',{class:'key',onclick:()=>press(ch)}, ch.toUpperCase()); keys[ch]=k; }
+      kr.append(k);
+    }
+    kb.append(kr);
+  });
+  body.append(grid,msg,kb);
+  const onKey = e => { if (e.ctrlKey||e.metaKey||e.altKey) return; if (e.key==='Enter'||e.key==='Backspace'||/^[a-z]$/i.test(e.key)){ e.preventDefault(); press(e.key); } };
+  document.addEventListener('keydown',onKey); ctx.onCleanup(()=>document.removeEventListener('keydown',onKey));
+
+  function render(){ const r=rows[guesses.length]; if (!r) return; r.tiles.forEach((t,i)=>{ t.textContent=cur[i]||''; t.classList.toggle('filled',!!cur[i]); }); }
+  function press(k){
+    if (over||busy) return;
+    if (k==='Enter') return submit();
+    if (k==='Backspace'){ cur=cur.slice(0,-1); pending=null; render(); return; }
+    if (/^[a-z]$/i.test(k) && cur.length<5){ cur+=k.toLowerCase(); pending=null; render(); }
+  }
+  function submit(){
+    const r = rows[guesses.length];
+    if (cur.length<5){ shake(r.row); msg.textContent='Not enough letters'; return; }
+    if (!WORD_VALID.has(cur) && pending!==cur){ pending=cur; shake(r.row); msg.textContent='Not in my word list — press Enter again to use it anyway'; return; }
+    const g=cur, res=scoreGuess(g,answer); guesses.push({g,res}); busy=true; cur=''; pending=null; msg.textContent='';
+    r.tiles.forEach((t,i)=>{ setTimeout(()=>t.classList.add('flip'), i*150); setTimeout(()=>t.classList.add(res[i]), i*150+200); });
+    setTimeout(()=>{
+      busy=false;
+      res.forEach((s,i)=>{ const k=keys[g[i]]; if (!k) return; const rank={ok:3,near:2,miss:1}, curS=k.dataset.s; if (!curS || rank[s]>rank[curS]){ k.classList.remove('ok','near','miss'); k.classList.add(s); k.dataset.s=s; } });
+      if (g===answer){ over=true; msg.innerHTML=''; msg.append(el('b',{},['Genius!','Brilliant!','Great!','Nice!','Good!','Phew!'][guesses.length-1])); end(true); }
+      else if (guesses.length===6){ over=true; msg.innerHTML=''; msg.append('The word was ', el('b',{},answer.toUpperCase())); end(false); }
+    }, 4*150+450);
+  }
+  function end(win){
+    kb.remove();
+    const emo={ok:'🟩',near:'🟨',miss:'⬛'};
+    ctx.finish({ label: win ? `Solved in ${guesses.length}/6` : 'Missed it (X/6)', share: (win?guesses.length:'X')+'/6',
+      detail: `Word: ${answer.toUpperCase()}\n` + guesses.map(x=>x.res.map(s=>emo[s]).join('')).join('\n') });
+  }
+}
+
+/* =========================================================
+   GAME 2 — GROUPS
+   ========================================================= */
+function playGroups(body, ctx){
+  const r = ctx.rng, chosen=[], used=new Set();
+  for (const [name,ws] of r.shuffle(GROUP_BANK)){
+    const w = ws.split(' ');
+    if (w.some(x=>used.has(x))) continue;
+    w.forEach(x=>used.add(x)); chosen.push({name, words:r.sample(w,4)});
+    if (chosen.length===4) break;
+  }
+  const mix = makeRng(Date.now());
+  let remaining = r.shuffle(chosen.flatMap(c=>c.words));
+  const sel=new Set(), solved=[], tried=new Set(); let mistakes=0, found=0, over=false;
+  const COLORS = ['#f2c94c','#6fcf97','#56ccf2','#c39bff'];
+  const solvedBox=el('div'), grid=el('div',{class:'ggrid'}), msg=el('div',{class:'msg'}), dots=el('div',{class:'dots'});
+  const bShuf = el('button',{class:'btn ghost',onclick:()=>{ remaining=mix.shuffle(remaining); draw(); }},'Shuffle');
+  const bClr  = el('button',{class:'btn ghost',onclick:()=>{ sel.clear(); draw(); }},'Deselect');
+  const bSub  = el('button',{class:'btn',onclick:submit},'Submit');
+  const controls = el('div',{class:'row'},bShuf,bClr,bSub);
+  body.append(el('p',{class:'help'},'Find four groups of four that share something. Pick 4 words and submit. Watch for red herrings — 4 mistakes allowed.'), solvedBox, grid, dots, msg, controls);
+
+  function addSolved(c,missed){ solvedBox.append(el('div',{class:'solved'+(missed?' missed':''),style:`background:${COLORS[solved.length-1]}`}, el('b',{},c.name), el('span',{},c.words.join(' · ')))); }
+  function fs(w){ return w.length<=5?16 : w.length<=7?14 : w.length<=9?12 : 10; }
+  function draw(){
+    grid.innerHTML='';
+    remaining.forEach(w=>grid.append(el('button',{class:'gt'+(sel.has(w)?' sel':''),style:`font-size:${fs(w)}px`,onclick:()=>{ if (over) return; if (sel.has(w)) sel.delete(w); else if (sel.size<4) sel.add(w); draw(); }}, w)));
+    dots.innerHTML = 'Mistakes left' + '<i class="on"></i>'.repeat(4-mistakes) + '<i></i>'.repeat(mistakes);
+    bSub.disabled = sel.size!==4; bClr.disabled = !sel.size;
+  }
+  function submit(){
+    if (sel.size!==4 || over) return;
+    const k=[...sel].sort().join('|'); if (tried.has(k)){ msg.textContent='Already tried that one'; return; } tried.add(k);
+    const c = chosen.find(c=>!solved.includes(c) && c.words.every(w=>sel.has(w)));
+    if (c){ solved.push(c); found++; addSolved(c); remaining=remaining.filter(w=>!sel.has(w)); sel.clear(); msg.textContent=''; if (found===4) end(true); }
+    else {
+      mistakes++;
+      const best = Math.max(...chosen.filter(c=>!solved.includes(c)).map(c=>c.words.filter(w=>sel.has(w)).length));
+      msg.textContent = best===3 ? 'One away…' : 'Not a group';
+      shake(grid);
+      if (mistakes>=4) end(false);
+    }
+    draw();
+  }
+  function end(win){
+    over=true;
+    for (const c of chosen) if (!solved.includes(c)){ solved.push(c); addSolved(c,true); }
+    remaining=[]; sel.clear(); controls.remove(); dots.remove(); grid.remove();
+    const m = `${mistakes} mistake${mistakes===1?'':'s'}`;
+    ctx.finish({ label: win ? (mistakes ? `Solved with ${m}` : 'Perfect — no mistakes') : `Found ${found}/4 groups`, share: win ? `✓ (${m})` : `${found}/4` });
+  }
+  draw();
+}
+
+/* =========================================================
+   GAME 3 — SEQUENCE
+   ========================================================= */
+function seqMk(f,n,rule){ const t=[]; for (let i=0;i<n;i++) t.push(f(i)); return {shown:t.slice(0,n-1), answer:t[n-1], rule}; }
+function seqRec(init,step,n,rule){ const s=init.slice(); while (s.length<n) s.push(step(s,s.length)); return {shown:s.slice(0,n-1), answer:s[n-1], rule}; }
+const SEQ = {
+  easy: [
+    r=>{ const a=r.int(2,30), d=r.int(3,13); return seqMk(i=>a+i*d,6,`Add ${d} each time.`); },
+    r=>{ const d=r.int(3,9), a=r.int(6*d,6*d+40); return seqMk(i=>a-i*d,6,`Subtract ${d} each time.`); },
+    r=>{ const m=r.pick([2,3]), a=r.int(1,m===2?7:4); return seqMk(i=>a*m**i,6,`Multiply by ${m} each time.`); },
+    r=>{ const k=r.int(1,7); return seqMk(i=>(i+k)**2,6,`Square numbers: ${k}², ${k+1}², ${k+2}², …`); },
+  ],
+  medium: [
+    r=>{ const a=r.int(1,20), d=r.int(1,5), c=r.int(2,4); return seqMk(i=>a+d*i+c*i*(i-1)/2,6,`The gap grows by ${c} each step (+${d}, +${d+c}, +${d+2*c}, …).`); },
+    r=>{ const a=r.int(1,6), b=r.int(a,a+6); return seqRec([a,b],s=>s[s.length-1]+s[s.length-2],7,'Each number is the sum of the two before it.'); },
+    r=>{ const a=r.int(1,6), p=r.int(2,6), m=r.pick([2,3]); return seqRec([a],(s,i)=>i%2 ? s[i-1]+p : s[i-1]*m,7,`Alternate: add ${p}, then multiply by ${m}.`); },
+    r=>{ const a=r.int(2,9), k=r.pick([1,-1]); return seqRec([a],(s,i)=>s[i-1]*2+k,6,`Double it, then ${k>0?'add':'subtract'} 1.`); },
+    r=>{ const a1=r.int(1,15), d1=r.int(2,6), a2=r.int(25,60), d2=r.int(2,5); return seqMk(i=>i%2 ? a2-((i-1)/2)*d2 : a1+(i/2)*d1,8,`Two sequences take turns: one adds ${d1}, the other subtracts ${d2}.`); },
+  ],
+  hard: [
+    r=>{ const k=r.int(1,4); return seqMk(i=>(i+k)**3,6,`Cube numbers: ${k}³, ${k+1}³, ${k+2}³, …`); },
+    r=>{ const k=r.int(0,12); return seqMk(i=>PRIMES[k+i],6,'Prime numbers in order.'); },
+    r=>{ const a=r.int(1,15), d=r.int(1,4); return seqMk(i=>a+d*(2**i-1),6,`The gap doubles each time (+${d}, +${2*d}, +${4*d}, …).`); },
+    r=>{ const a=r.int(1,3); return seqRec([a],(s,i)=>s[i-1]*(i+1),6,'Multiply by 2, then 3, then 4, then 5, …'); },
+    r=>{ const a=r.int(0,2), b=r.int(1,3), c=r.int(2,4); return seqRec([a,b,c],s=>s[s.length-1]+s[s.length-2]+s[s.length-3],7,'Each number is the sum of the three before it.'); },
+    r=>{ const k=r.int(1,5); return seqMk(i=>(i+k)*(i+k+1),6,`n × (n+1): ${k}×${k+1}, ${k+1}×${k+2}, …`); },
+  ],
+};
+function playSeq(body, ctx){
+  const r=ctx.rng, levels=['easy','medium','hard'];
+  const puzzles = levels.map(l=>r.pick(SEQ[l])(r));
+  let i=0, pts=0; const marks=[];
+  const box = el('div');
+  body.append(el('p',{class:'help'},'What comes next? Three patterns: easy, medium, hard. Two tries each — 2 points first try, 1 point second.'), box);
+  function show(){
+    box.innerHTML='';
+    const p=puzzles[i]; let tries=2;
+    const q = el('span',{class:'chip q'},'?');
+    const chips = el('div',{class:'chips'}, p.shown.map(n=>el('span',{class:'chip'},String(n))), q);
+    const inp = el('input',{class:'ninput',type:'text',inputmode:'numeric',pattern:'[0-9]*',placeholder:'Next number',autocomplete:'off',enterkeyhint:'done'});
+    const btn = el('button',{class:'btn',onclick:check},'Check');
+    const msg = el('div',{class:'msg'});
+    inp.addEventListener('keydown',e=>{ if (e.key==='Enter') check(); });
+    box.append(el('div',{class:'msg'}, el('b',{},`Pattern ${i+1}/3`), ' · '+levels[i]), chips, el('div',{class:'irow'},inp,btn), msg);
+    setTimeout(()=>inp.focus(),80);
+    function check(){
+      const v=inp.value.trim();
+      if (!/^-?\d+$/.test(v)){ msg.textContent='Type a whole number'; return; }
+      if (+v===p.answer){ const got = tries===2 ? 2 : 1; pts+=got; marks.push(got===2?'🟩':'🟨'); reveal(true,got); }
+      else { tries--; if (tries>0){ msg.textContent='Not quite — one more try'; inp.value=''; shake(inp); inp.focus(); } else { marks.push('⬛'); reveal(false,0); } }
+    }
+    function reveal(ok,got){
+      inp.disabled=true; btn.remove(); inp.blur();
+      q.textContent=p.answer; q.className='chip '+(ok?'good':'badc');
+      msg.innerHTML=''; msg.append(el('div',{class:ok?'okt':'badt'}, ok?`Correct! +${got}`:`The answer was ${p.answer}`), el('div',{},p.rule));
+      box.append(el('div',{class:'row'}, el('button',{class:'btn',onclick:()=>{ i++; if (i<3) show(); else done(); }}, i<2 ? 'Next pattern' : 'Finish')));
+    }
+  }
+  function done(){
+    box.innerHTML='';
+    ctx.finish({ label:`${pts}/6 points`, share:marks.join(''),
+      detail: puzzles.map((p,k)=>`${marks[k]} ${p.shown.join(', ')}, ${p.answer}\n    ${p.rule}`).join('\n') });
+  }
+  show();
+}
+
+/* =========================================================
+   GAME 4 — ANAGRAM
+   ========================================================= */
+function playAnagram(body, ctx){
+  const r = ctx.rng;
+  let first = r.pick(WORD_ANSWERS);
+  const words = [first, ...r.sample(ANA6,2), r.pick(ANA7), r.pick(ANA8)].map(w=>w.toUpperCase());
+  let idx=0, total=0; const marks=[];
+  const box = el('div');
+  body.append(el('p',{class:'help'},'Tap letters to spell the hidden word; tap a placed letter to send it back. No clock — take your time. 3 points per word, each hint costs 1.'), box);
+  let onKey = null;
+  ctx.onCleanup(()=>{ if (onKey) document.removeEventListener('keydown',onKey); });
+
+  function round(){
+    box.innerHTML='';
+    const target=words[idx], n=target.length;
+    let order; do { order = r.shuffle(target.split('')); } while (order.join('')===target);
+    const pool = order.map((ch,id)=>({ch,id,slot:-1}));
+    let poolOrder = pool.map(t=>t.id);
+    const slots = Array(n).fill(null), locked=new Set(); let hints=0, finished=false;
+    const size = Math.min(46, Math.floor((Math.min(window.innerWidth,520)-28-(n-1)*6)/n));
+    const slotRow=el('div',{class:'arow'}), poolRow=el('div',{class:'arow'}), msg=el('div',{class:'msg'});
+    const ctr = el('div',{class:'row'},
+      el('button',{class:'btn ghost',onclick:()=>{ if (finished) return; poolOrder=makeRng(Date.now()).shuffle(poolOrder); draw(); }},'Shuffle'),
+      el('button',{class:'btn ghost',onclick:hint},'Hint'),
+      el('button',{class:'btn ghost',onclick:giveUp},'Reveal'));
+    box.append(el('div',{class:'msg'}, el('b',{},`Word ${idx+1}/5`), ` · ${n} letters`), slotRow, poolRow, msg, ctr);
+
+    if (onKey) document.removeEventListener('keydown',onKey);
+    onKey = e => {
+      if (finished || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key==='Backspace'){ for (let i=n-1;i>=0;i--){ if (slots[i]!=null && !locked.has(i)){ pool[slots[i]].slot=-1; slots[i]=null; draw(); break; } } e.preventDefault(); return; }
+      if (/^[a-z]$/i.test(e.key)){ const t = poolOrder.map(id=>pool[id]).find(t=>t.slot<0 && t.ch===e.key.toUpperCase()); if (t) place(t.id); }
+    };
+    document.addEventListener('keydown',onKey);
+
+    function draw(){
+      slotRow.innerHTML=''; poolRow.innerHTML='';
+      slots.forEach((pid,i)=>{ const t = pid==null ? null : pool[pid];
+        slotRow.append(el('button',{class:'lt slot'+(t?' full':'')+(locked.has(i)?' lock':''),style:`width:${size}px;height:${size+6}px`,onclick:()=>{
+          if (finished || !t || locked.has(i)) return; t.slot=-1; slots[i]=null; msg.textContent=''; draw(); }}, t ? t.ch : ''));
+      });
+      poolOrder.forEach(pid=>{ const t=pool[pid];
+        poolRow.append(el('button',{class:'lt'+(t.slot>=0?' used':''),style:`width:${size}px;height:${size+6}px`,disabled:t.slot>=0||finished,onclick:()=>place(pid)}, t.ch));
+      });
+    }
+    function place(pid){ if (finished) return; const i=slots.indexOf(null); if (i<0) return; slots[i]=pid; pool[pid].slot=i; draw(); if (!slots.includes(null)) check(); }
+    function check(){
+      const w = slots.map(p=>pool[p].ch).join('');
+      if (w===target || ANA_VALID.has(w)) win(w);
+      else { msg.textContent='Not it — tap letters to rearrange'; shake(slotRow); }
+    }
+    function hint(){
+      if (finished) return;
+      let i=-1;
+      for (let k=0;k<n;k++){ if (locked.has(k)) continue; const p=slots[k]; if (p==null || pool[p].ch!==target[k]){ i=k; break; } }
+      if (i<0) return;
+      if (slots[i]!=null){ pool[slots[i]].slot=-1; slots[i]=null; }
+      let t = pool.find(t=>t.slot<0 && t.ch===target[i]);
+      if (!t){
+        t = pool.find(t=>t.slot>=0 && !locked.has(t.slot) && t.ch===target[i] && target[t.slot]!==t.ch) || pool.find(t=>t.slot>=0 && !locked.has(t.slot) && t.ch===target[i]);
+        slots[t.slot]=null;
+      }
+      slots[i]=t.id; t.slot=i; locked.add(i); hints++;
+      msg.textContent = `Hint used (${hints}) — max ${Math.max(1,3-hints)} point${3-hints===1||hints>=2?'':'s'} left for this word`;
+      draw(); if (!slots.includes(null)) check();
+    }
+    function win(w){
+      finished=true; const got=Math.max(1,3-hints); total+=got; marks.push(['','🟧','🟨','🟩'][got]);
+      slotRow.classList.add('solvedw'); draw();
+      msg.innerHTML=''; msg.append(el('span',{class:'okt'}, `✓ ${w}${w!==target?` (I was thinking ${target} — both count)`:''}  +${got}`));
+      ctr.replaceWith(nextBtn());
+    }
+    function giveUp(){
+      if (finished) return; finished=true; marks.push('⬛');
+      pool.forEach(t=>t.slot=-1); slots.fill(null); const taken=new Set();
+      target.split('').forEach((ch,i)=>{ const t=pool.find(t=>t.ch===ch && !taken.has(t.id)); taken.add(t.id); slots[i]=t.id; t.slot=i; });
+      draw(); msg.innerHTML=''; msg.append('The word was ', el('b',{},target));
+      ctr.replaceWith(nextBtn());
+    }
+    function nextBtn(){ return el('div',{class:'row'}, el('button',{class:'btn',onclick:()=>{ idx++; if (idx<words.length) round(); else finishAll(); }}, idx<words.length-1 ? 'Next word' : 'Finish')); }
+    draw();
+  }
+  function finishAll(){
+    box.innerHTML='';
+    if (onKey){ document.removeEventListener('keydown',onKey); onKey=null; }
+    ctx.finish({ label:`${total}/15 points`, share:marks.join(''), detail: words.map((w,k)=>`${marks[k]} ${w}`).join('\n') });
+  }
+  round();
+}
+
+/* =========================================================
+   GAME 5 — GEOGRAPHY
+   ========================================================= */
+const fmtPop = m => m>=1000 ? (m/1000).toFixed(2)+' billion' : m>=1 ? (m>=100?Math.round(m):+m.toFixed(1))+' million' : Math.round(m*1000)+' thousand';
+const fmtArea = k => k>=1000 ? (k/1000).toFixed(2)+' million km²' : Math.round(k*1000).toLocaleString('en-US')+' km²';
+const fmtLat = l => Math.abs(l).toFixed(1)+'°'+(l>=0?'N':'S');
+function playGeo(body, ctx){
+  const r=ctx.rng, used=new Set();
+  const fresh = (f=()=>true) => { const c=r.pick(COUNTRIES.filter(c=>!used.has(c.code)&&f(c))); used.add(c.code); return c; };
+  const distract = (c,n) => [...r.shuffle(COUNTRIES.filter(x=>x!==c&&x.cont===c.cont)), ...r.shuffle(COUNTRIES.filter(x=>x!==c&&x.cont!==c.cont))].slice(0,n);
+  const capNote = c => c.cap + (c.note ? ` (${c.note})` : '');
+  function pair(metric,minR,maxR){
+    for (let t=0;t<500;t++){
+      const a=r.pick(COUNTRIES), b=r.pick(COUNTRIES);
+      if (a===b || used.has(a.code) || used.has(b.code)) continue;
+      const ratio = Math.max(metric(a),metric(b))/Math.min(metric(a),metric(b));
+      if (ratio>=minR && ratio<=maxR){ used.add(a.code); used.add(b.code); return [a,b]; }
+    }
+    const a=fresh(), b=fresh(); return [a,b];
+  }
+  const Q = {
+    capital(){ const c=fresh(); return {q:`What is the capital of ${c.name}?`, big:c.flag, opts:r.shuffle([c.cap,...distract(c,3).map(x=>x.cap)]), ans:c.cap,
+      fact:`${c.flag} ${c.name}: capital ${capNote(c)} · ${fmtPop(c.pop)} people`}; },
+    capOf(){ const c=fresh(); return {q:`${c.cap} is the capital of…`, opts:r.shuffle([c.name,...distract(c,3).map(x=>x.name)]), ans:c.name,
+      fact:`${c.flag} ${c.cap} is the capital of ${c.name}${c.note?` (${c.note})`:''}.`}; },
+    flag(){ const c=fresh(); return {q:'Which country flies this flag?', big:c.flag, opts:r.shuffle([c.name,...distract(c,3).map(x=>x.name)]), ans:c.name,
+      fact:`${c.flag} ${c.name} · capital ${capNote(c)}`}; },
+    pop(){ const [a,b]=pair(c=>c.pop,1.5,12); const w=a.pop>b.pop?a:b; return {q:'Which country has more people?', opts:[a.name,b.name], ans:w.name,
+      fact:`${a.flag} ${a.name}: ${fmtPop(a.pop)} · ${b.flag} ${b.name}: ${fmtPop(b.pop)}`}; },
+    area(){ const [a,b]=pair(c=>c.area,1.5,12); const w=a.area>b.area?a:b; return {q:'Which country is bigger by area?', opts:[a.name,b.name], ans:w.name,
+      fact:`${a.flag} ${a.name}: ${fmtArea(a.area)} · ${b.flag} ${b.name}: ${fmtArea(b.area)}`}; },
+    north(){ let a,b; for (let t=0;t<500;t++){ a=r.pick(COUNTRIES); b=r.pick(COUNTRIES); const d=Math.abs(a.lat-b.lat); if (a!==b && !used.has(a.code) && !used.has(b.code) && d>=4 && d<=25) break; }
+      used.add(a.code); used.add(b.code); const w=a.lat>b.lat?a:b; const lab=c=>`${c.cap} (${c.name})`;
+      return {q:'Which capital is further north?', opts:[lab(a),lab(b)], ans:lab(w), fact:`${a.cap}: ${fmtLat(a.lat)} · ${b.cap}: ${fmtLat(b.lat)}`}; },
+    cont(){
+      const cont=r.pick(Object.keys(CONT_NAMES)), not=r()<.5;
+      const inC = COUNTRIES.filter(c=>c.cont===cont && !c.trans && !used.has(c.code)), outC = COUNTRIES.filter(c=>c.cont!==cont && !c.trans && !used.has(c.code));
+      const correct = r.pick(not?outC:inC), others = r.sample(not?inC:outC,3);
+      [correct,...others].forEach(c=>used.add(c.code));
+      return {q: not ? `Which of these is NOT in ${CONT_NAMES[cont]}?` : `Which of these countries is in ${CONT_NAMES[cont]}?`,
+        opts:r.shuffle([correct,...others].map(c=>c.name)), ans:correct.name,
+        fact:`${correct.flag} ${correct.name} is in ${CONT_NAMES[correct.cont]}.`}; },
+  };
+  const qs = r.shuffle(['capital','capOf','flag','flag','pop','area','north','cont']).map(t=>Q[t]());
+  let qi=0, score=0; const marks=[];
+  const box=el('div'); body.append(box);
+  function show(){
+    box.innerHTML='';
+    const q=qs[qi]; let answered=false;
+    const opts=el('div',{class:'opts'}), fact=el('div',{class:'fact'});
+    const btns = q.opts.map(o=>{ const b=el('button',{class:'opt',onclick:()=>pick(o,b)},o); opts.append(b); return b; });
+    box.append(el('div',{class:'msg'}, el('b',{},`Question ${qi+1}/${qs.length}`), ` · ${score} correct`), q.big?el('div',{class:'flag'},q.big):'', el('div',{class:'gq'},q.q), opts, fact);
+    function pick(o,b){
+      if (answered) return; answered=true;
+      btns.forEach(x=>{ x.disabled=true; if (x.textContent===q.ans) x.classList.add('right'); });
+      const ok = o===q.ans; if (ok) score++; else b.classList.add('wrong');
+      marks.push(ok?'🟩':'🟥'); fact.textContent=q.fact;
+      box.append(el('div',{class:'row'}, el('button',{class:'btn',onclick:()=>{ qi++; if (qi<qs.length) show(); else end(); }}, qi<qs.length-1 ? 'Next' : 'Finish')));
+    }
+  }
+  function end(){ box.innerHTML=''; ctx.finish({ label:`${score}/${qs.length} correct`, share:`${score}/${qs.length} ${marks.join('')}`, detail: qs.map((q,k)=>`${marks[k]} ${q.fact}`).join('\n') }); }
+  show();
+}
+
+/* =========================================================
+   GAME 6 — REACTION
+   ========================================================= */
+function playReact(body, ctx){
+  const plan = ['go', ...ctx.rng.shuffle(['go','go','go','go','go','go','no','no'])];
+  let t=0, state='intro', timer=null, t0=0, early=0, slips=0; const times=[];
+  const big=el('div',{class:'big'},'Tap to start'), small=el('div',{class:'small'},`${plan.length} rounds`);
+  const pad=el('div',{class:'pad idle'},big,small), log=el('div',{class:'rlog'});
+  body.append(el('p',{class:'help'},'Tap the box the instant it turns green. If it turns red, don’t touch it — wait it out. Tapping early restarts the round.'), pad, log);
+  ctx.onCleanup(()=>clearTimeout(timer));
+  const setPad=(cls,b,s='')=>{ pad.className='pad '+cls; big.textContent=b; small.textContent=s; };
+  const chip=(txt,cls='')=>log.append(el('span',{class:cls},txt));
+  function arm(){ state='wait'; setPad('wait','Wait…',`Round ${t+1}/${plan.length}`); timer=setTimeout(fire, 1100+Math.random()*2600); }
+  function fire(){
+    if (plan[t]==='go'){ state='go'; setPad('go','TAP!'); t0=performance.now(); requestAnimationFrame(()=>{ t0=performance.now(); }); }
+    else { state='no'; setPad('no','Don’t tap!'); timer=setTimeout(()=>{ chip('held ✓'); feedback('fb','Good — you held',''); },1300); }
+  }
+  function feedback(cls,b,s,advance=true){ state='fb'; setPad(cls,b,s); if (advance) t++; timer=setTimeout(()=>{ t<plan.length ? arm() : end(); }, 1000); }
+  pad.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    if (state==='intro') return arm();
+    if (state==='wait'){ clearTimeout(timer); early++; chip('early','early'); feedback('bad','Too soon!','Wait for green — round restarts',false); return; }
+    if (state==='go'){ const rt=performance.now()-t0; times.push(rt); chip(Math.round(rt)+' ms');
+      feedback('fb', Math.round(rt)+' ms', rt<250?'Lightning ⚡':rt<320?'Quick':rt<420?'Solid':'Stay sharp'); return; }
+    if (state==='no'){ clearTimeout(timer); slips++; chip('red ✗','bad'); feedback('bad','Oops — it was red',''); }
+  });
+  function end(){
+    state='done';
+    const avg=Math.round(times.reduce((a,b)=>a+b,0)/times.length), best=Math.round(Math.min(...times));
+    setPad('idle', avg+' ms', 'average reaction');
+    let pb='';
+    if (!ctx.practice){ if (!db.best.react || avg<db.best.react){ if (db.best.react) pb='\nNew personal best!'; db.best.react=avg; persist(); } }
+    const errs=early+slips;
+    ctx.finish({ label:`${avg} ms average`, share:`${avg} ms${errs?` (${errs} slip${errs>1?'s':''})`:''}`,
+      detail:`Best tap: ${best} ms\nEarly taps: ${early} · Red taps: ${slips}${pb}\n\nTypical: 200–300 ms is quick, under 200 ms is elite.` });
+  }
+}
+
+/* =========================================================
+   GAME 7 — PERCEPTION
+   ========================================================= */
+function slider(label,min,max,val,fmt,onchange){
+  const out=el('b',{},fmt(val));
+  const inp=el('input',{type:'range',min,max,step:1,value:val,'aria-label':label});
+  const set=v=>{ v=clamp(v,min,max); inp.value=v; out.textContent=fmt(v); if (onchange) onchange(v); };
+  inp.addEventListener('input',()=>set(+inp.value));
+  const minus=el('button',{class:'step',onclick:()=>set(+inp.value-1)},'−'), plus=el('button',{class:'step',onclick:()=>set(+inp.value+1)},'+');
+  return { wrap: el('div',{class:'sl'}, el('div',{class:'slh'}, el('span',{},label), out), el('div',{class:'slr'}, minus, inp, plus)),
+    input: inp, get value(){ return +inp.value; }, disable(){ inp.disabled=minus.disabled=plus.disabled=true; } };
+}
+const PROUNDS = {
+  angle: { title:'Angle', run(r,stage,ctrl,done){
+    const th=r.int(12,168), rot=r.int(0,359), cx=150, cy=150, L=125;
+    const p = a => [cx+L*Math.cos(a*Math.PI/180), cy-L*Math.sin(a*Math.PI/180)];
+    const svg=mkSvg(300,300); stage.append(svg);
+    const [x1,y1]=p(rot), [x2,y2]=p(rot+th);
+    S('line',{x1:cx,y1:cy,x2:x1,y2:y1,class:'ln'},svg); S('line',{x1:cx,y1:cy,x2:x2,y2:y2,class:'ln'},svg); S('circle',{cx,cy,r:5,fill:'#eef0f6'},svg);
+    ctrl.append(el('p',{class:'help'},'How many degrees between the two lines?'));
+    const s=slider('Your estimate',0,180,90,v=>v+'°'); ctrl.append(s.wrap);
+    const sub=el('button',{class:'btn block',onclick:()=>{
+      const g=s.value, err=Math.abs(g-th); s.disable(); sub.remove();
+      const [gx,gy]=p(rot+g); S('line',{x1:cx,y1:cy,x2:gx,y2:gy,class:'ln guess'},svg);
+      done(Math.round(clamp(100-4*err)), `Actual ${th}° · you said ${g}° (dashed)`);
+    }},'Lock in'); ctrl.append(sub);
+  }},
+  length: { title:'Length', run(r,stage,ctrl,done){
+    const LA=r.int(90,200), ang=r.int(55,125)*Math.PI/180, ax=150+r.int(-20,20), bx=150, by=195;
+    let LB = clamp(Math.round(LA*(r()<.5 ? .5+r()*.3 : 1.2+r()*.3)),40,230);
+    const svg=mkSvg(300,320); stage.append(svg);
+    S('line',{x1:ax-LA/2,y1:40,x2:ax+LA/2,y2:40,class:'ln'},svg);
+    S('text',{x:ax-LA/2-16,y:46,fill:'#949bad','font-size':16,'font-weight':700},svg).textContent='A';
+    const lb=S('line',{class:'ln',style:'stroke:#7c8cff'},svg);
+    const tb=S('text',{fill:'#949bad','font-size':16,'font-weight':700},svg); tb.textContent='B';
+    const drawB = (len,line) => { const dx=Math.cos(ang)*len/2, dy=Math.sin(ang)*len/2; line.setAttribute('x1',bx-dx); line.setAttribute('y1',by+dy); line.setAttribute('x2',bx+dx); line.setAttribute('y2',by-dy); };
+    const upd = () => { drawB(LB,lb); tb.setAttribute('x',bx+Math.cos(ang)*LB/2+8); tb.setAttribute('y',by-Math.sin(ang)*LB/2); };
+    upd();
+    ctrl.append(el('p',{class:'help'},'Make line B exactly as long as line A.'));
+    const s=slider('Length of B',40,230,LB,()=>'',v=>{ LB=v; upd(); }); ctrl.append(s.wrap);
+    const sub=el('button',{class:'btn block',onclick:()=>{
+      s.disable(); sub.remove();
+      const ghost=S('line',{class:'truth'},svg); drawB(LA,ghost);
+      const err=Math.abs(LB-LA)/LA*100;
+      done(Math.round(clamp(100-4*err)), `Off by ${err.toFixed(1)}% ${LB>LA?'(too long)':LB<LA?'(too short)':''} — true length dashed`);
+    }},'Lock in'); ctrl.append(sub);
+  }},
+  count: { title:'Quick count', run(r,stage,ctrl,done){
+    const target=r.int(15,60), pts=[]; let tries=0;
+    while (pts.length<target && tries<8000){ tries++; const x=14+r()*272, y=14+r()*272; if (pts.every(p=>(p.x-x)**2+(p.y-y)**2>=225)) pts.push({x,y}); }
+    const N=pts.length, svg=mkSvg(300,300); stage.append(svg);
+    const qm=S('text',{x:150,y:165,'text-anchor':'middle',fill:'#323748','font-size':80,'font-weight':800},svg); qm.textContent='?';
+    const drawDots = op => { const g=S('g',{},svg); pts.forEach(p=>S('circle',{cx:p.x,cy:p.y,r:5.5,fill:'#eef0f6',opacity:op},g)); return g; };
+    ctrl.append(el('p',{class:'help'},'Dots will flash for one second. Estimate how many you saw.'));
+    const go=el('button',{class:'btn block',onclick:()=>{
+      go.remove(); qm.style.display='none'; const g=drawDots(1);
+      setTimeout(()=>{ g.remove(); qm.style.display=''; askCount(); },1000);
+    }},'Flash the dots'); ctrl.append(go);
+    function askCount(){
+      const s=slider('Your estimate',5,90,35,v=>v); ctrl.append(s.wrap);
+      const sub=el('button',{class:'btn block',onclick:()=>{
+        s.disable(); sub.remove(); qm.remove(); drawDots(.85);
+        const err=Math.abs(s.value-N)/N*100;
+        done(Math.round(clamp(100-2.5*err)), `There were ${N} dots · you said ${s.value}`);
+      }},'Lock in'); ctrl.append(sub);
+    }
+  }},
+  color: { title:'Colour match', run(r,stage,ctrl,done){
+    const H=r.int(0,359), Sat=r.int(55,85), L=r.int(30,68);
+    let h=(H+r.int(90,270))%360, l=r.int(35,65);
+    const hsl=(a,b)=>`hsl(${a},${Sat}%,${b}%)`;
+    const mine=el('div',{class:'sw'},el('span',{},'Yours'));
+    stage.append(el('div',{class:'sws'}, el('div',{class:'sw',style:`background:${hsl(H,L)}`},el('span',{},'Target')), mine));
+    ctrl.append(el('p',{class:'help'},'Match the colour on the right to the target on the left.'));
+    let ls;
+    const paint=()=>{ mine.style.background=hsl(h,l); if (ls) ls.input.style.setProperty('--track',`linear-gradient(90deg,${hsl(h,15)},${hsl(h,50)},${hsl(h,85)})`); };
+    const hs=slider('Hue',0,359,h,()=>'',v=>{ h=v; paint(); });
+    hs.input.style.setProperty('--track','linear-gradient(90deg,hsl(0,80%,50%),hsl(60,80%,50%),hsl(120,80%,50%),hsl(180,80%,50%),hsl(240,80%,50%),hsl(300,80%,50%),hsl(360,80%,50%))');
+    ls=slider('Lightness',15,85,l,()=>'',v=>{ l=v; paint(); });
+    ctrl.append(hs.wrap, ls.wrap); paint();
+    const sub=el('button',{class:'btn block',onclick:()=>{
+      hs.disable(); ls.disable(); sub.remove();
+      const dh=Math.min(Math.abs(h-H),360-Math.abs(h-H)), dl=Math.abs(l-L);
+      done(Math.round(clamp(100-1.5*dh-2.5*dl)), `Hue off by ${dh}° · lightness off by ${dl}%`);
+    }},'Lock in'); ctrl.append(sub);
+  }},
+  center: { title:'Find the centre', run(r,stage,ctrl,done){
+    const R=r.int(70,115), cx=r.int(R+12,288-R), cy=r.int(R+12,288-R), span=r.int(80,150), a0=r.int(0,359);
+    const pt=a=>[cx+R*Math.cos(a*Math.PI/180), cy+R*Math.sin(a*Math.PI/180)];
+    const [sx,sy]=pt(a0), [ex,ey]=pt(a0+span);
+    const svg=mkSvg(300,300); stage.append(svg);
+    S('path',{d:`M ${sx} ${sy} A ${R} ${R} 0 0 1 ${ex} ${ey}`,class:'ln',fill:'none'},svg);
+    const mk=S('g',{style:'display:none'},svg);
+    S('circle',{r:7,fill:'none',stroke:'#e3a33b','stroke-width':3},mk); S('line',{x1:-13,y1:0,x2:13,y2:0,stroke:'#e3a33b','stroke-width':2},mk); S('line',{x1:0,y1:-13,x2:0,y2:13,stroke:'#e3a33b','stroke-width':2},mk);
+    let guess=null, locked=false;
+    ctrl.append(el('p',{class:'help'},'This arc is part of a circle. Tap where the circle’s centre would be (tap again to adjust).'));
+    const sub=el('button',{class:'btn block',disabled:true,onclick:()=>{
+      locked=true; sub.remove();
+      S('circle',{cx,cy,r:R,class:'truth'},svg); S('circle',{cx,cy,r:5,fill:'#2bb38a'},svg);
+      S('line',{x1:cx,y1:cy,x2:guess.x,y2:guess.y,stroke:'#949bad','stroke-width':1.5},svg);
+      const d=Math.hypot(guess.x-cx,guess.y-cy);
+      done(Math.round(clamp(100-200*d/R)), `Off by ${Math.round(d/R*100)}% of the radius — true circle dashed`);
+    }},'Lock in');
+    svg.addEventListener('pointerdown',e=>{ if (locked) return; guess=svgPoint(svg,e); mk.style.display=''; mk.setAttribute('transform',`translate(${guess.x} ${guess.y})`); sub.disabled=false; });
+    ctrl.append(sub);
+  }},
+};
+function playPercep(body, ctx){
+  const kinds=['angle','length','count','color','center'];
+  let i=0, total=0; const scores=[];
+  const head=el('div',{class:'msg'}), stage=el('div'), ctrl=el('div');
+  body.append(head, stage, ctrl);
+  function next(){
+    stage.innerHTML=''; ctrl.innerHTML=''; head.innerHTML='';
+    const k=kinds[i];
+    head.append(el('b',{},`Round ${i+1}/${kinds.length}`), ' · '+PROUNDS[k].title+` · ${total} pts so far`);
+    PROUNDS[k].run(ctx.rng, stage, ctrl, (pts,text)=>{
+      scores.push(pts); total+=pts;
+      ctrl.append(el('div',{class:'pts'}, `+${pts}`, el('span',{}, text)),
+        el('button',{class:'btn block',onclick:()=>{ i++; if (i<kinds.length) next(); else end(); }}, i<kinds.length-1 ? 'Next round' : 'See results'));
+    });
+  }
+  function end(){
+    stage.innerHTML=''; ctrl.innerHTML=''; head.innerHTML='';
+    const sq=p=>p>=85?'🟩':p>=60?'🟨':p>=30?'🟧':'🟥';
+    ctx.finish({ label:`${total}/500 points`, share:`${total}/500 ${scores.map(sq).join('')}`,
+      detail: kinds.map((k,j)=>`${sq(scores[j])} ${PROUNDS[k].title}: ${scores[j]}`).join('\n') });
+  }
+  next();
+}
+
+/* =========================================================
+   BOOT
+   ========================================================= */
+(function makeIcon(){
+  try {
+    const c=document.createElement('canvas'); c.width=c.height=180; const x=c.getContext('2d');
+    const g=x.createLinearGradient(0,0,0,180); g.addColorStop(0,'#2a2f5a'); g.addColorStop(1,'#7c5cbf'); x.fillStyle=g; x.fillRect(0,0,180,180);
+    x.fillStyle='#ffb84d'; x.beginPath(); x.arc(90,118,46,Math.PI,0); x.fill();
+    x.strokeStyle='#ffb84d'; x.lineWidth=8; x.lineCap='round';
+    for (let k=0;k<5;k++){ const a=Math.PI+(k+1)*Math.PI/6; x.beginPath(); x.moveTo(90+Math.cos(a)*60,118+Math.sin(a)*60); x.lineTo(90+Math.cos(a)*76,118+Math.sin(a)*76); x.stroke(); }
+    x.fillStyle='#0f1117'; x.fillRect(0,118,180,62); x.fillStyle='#ffb84d'; x.fillRect(30,128,120,6);
+    const url=c.toDataURL('image/png');
+    for (const rel of ['icon','apple-touch-icon']){ const l=document.createElement('link'); l.rel=rel; l.href=url; document.head.append(l); }
+  } catch(e){}
+})();
+document.addEventListener('visibilitychange',()=>{ if (document.visibilityState==='visible' && view==='hub' && hubKey!==dateKey()) showHub(); });
+showHub();
+</script>
+</body>
+</html>
